@@ -88,10 +88,6 @@ void z_mips_fault(struct arch_esf *esf)
 {
 	unsigned long cause;
 
-	/* Hardware fault indicator: LED3 (RD2) on, independent of GDB. */
-	*(volatile uint32_t *)0xBF8860C8 = BIT(2); /* TRISDCLR */
-	*(volatile uint32_t *)0xBF8860E8 = BIT(2); /* LATDSET */
-
 	cause = (read_c0_cause() & CAUSE_EXP_MASK) >> CAUSE_EXP_SHIFT;
 
 	EXCEPTION_DUMP("");
