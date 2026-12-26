@@ -13,6 +13,15 @@ GTEXT(__initialize)
 GTEXT(__start)
 
 SECTION_FUNC(vectors, __start)
+	/* Early bring-up indicator: RD0..RD2 outputs, LED1 (RD0) on.
+	 * TRISD = 0xBF8860C0, LATD = 0xBF8860E0 (PIC32MX795F512L). */
+	la t0, 0xbf8860c0
+	li t1, 0xfff8
+	sw t1, 0(t0)
+	la t0, 0xbf8860e0
+	li t1, 0x0001
+	sw t1, 0(t0)
+
 	/* Call into Zephyr initialization. */
 	la v0, __initialize
 	jal v0
