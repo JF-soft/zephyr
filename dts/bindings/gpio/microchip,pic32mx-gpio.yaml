@@ -1,0 +1,19 @@
+description: Microchip PIC32MX GPIO port (TRIS/PORT/LAT)
+
+compatible: "microchip,pic32mx-gpio"
+
+include:
+  - base.yaml
+  - gpio-controller.yaml
+
+properties:
+  reg:
+    required: true
+    description: Base address of the PORT module (TRISx at +0x00).
+
+  "#gpio-cells":
+    const: 2
+
+gpio-cells:
+  - pin
+  - flags

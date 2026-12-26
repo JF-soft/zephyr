@@ -1,0 +1,9 @@
+# Copyright (c) 2026 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+config GPIO_PIC32MX
+	bool "Microchip PIC32MX GPIO"
+	depends on GPIO && SOC_FAMILY_MICROCHIP_PIC32MX
+	default y
+	help
+	  Enable GPIO driver for the PIC32MX PORT modules (TRIS/PORT/LAT).

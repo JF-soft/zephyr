@@ -6,10 +6,17 @@
 /dts-v1/;
 
 #include "skeleton.dtsi"
+#include <zephyr/dt-bindings/gpio/gpio.h>
 
 / {
 	model = "Microchip PIC32 Ethernet Starter Kit (DM320004)";
 	compatible = "microchip,pic32_eth_sk2";
+
+	aliases {
+		led0 = &led_0;
+		led1 = &led_1;
+		led2 = &led_2;
+	};
 
 	chosen {
 		zephyr,sram = &sram0;
@@ -31,5 +38,34 @@
 		device_type = "memory";
 		compatible = "mmio-sram";
 		reg = <0x80000000 0x20000>; /* 128 KB */
+	};
+
+	soc {
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		gpio0: gpio@bf8860c0 {
+			compatible = "microchip,pic32mx-gpio";
+			reg = <0xbf8860c0 0x40>; /* PORTD: TRISD/PORTD/LATD */
+			gpio-controller;
+			#gpio-cells = <2>;
+			status = "okay";
+		};
+	};
+
+	leds {
+		compatible = "gpio-leds";
+		led_0: led_0 {
+			gpios = <&gpio0 0 GPIO_ACTIVE_HIGH>;
+			label = "LED1 (RD0)";
+		};
+		led_1: led_1 {
+			gpios = <&gpio0 1 GPIO_ACTIVE_HIGH>;
+			label = "LED2 (RD1)";
+		};
+		led_2: led_2 {
+			gpios = <&gpio0 2 GPIO_ACTIVE_HIGH>;
+			label = "LED3 (RD2)";
+		};
 	};
 };
