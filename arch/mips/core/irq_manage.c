@@ -27,6 +27,27 @@ FUNC_NORETURN void z_irq_spurious(const void *unused)
 	z_mips_fatal_error(K_ERR_SPURIOUS_IRQ, NULL);
 }
 
+#ifdef CONFIG_MIPS_PIC32MX_EIC
+/* In EIC mode Status[15:10] is IPL (current priority level), not IM7:IM0.
+ * Writing ST0_IP0 << irq there would raise IPL and mask the interrupt
+ * instead of enabling it. Interrupt sources are gated by IECx registers
+ * and Status.IPL must stay 0 for all priorities to be accepted. */
+void arch_irq_enable(unsigned int irq)
+{
+	ARG_UNUSED(irq);
+}
+
+void arch_irq_disable(unsigned int irq)
+{
+	ARG_UNUSED(irq);
+}
+
+int arch_irq_is_enabled(unsigned int irq)
+{
+	ARG_UNUSED(irq);
+	return 1;
+}
+#else
 void arch_irq_enable(unsigned int irq)
 {
 	unsigned int key;
@@ -59,6 +80,7 @@ int arch_irq_is_enabled(unsigned int irq)
 {
 	return read_c0_status() & (ST0_IP0 << irq);
 }
+#endif
 
 static void mips_isr_dispatch(uint32_t index)
 {

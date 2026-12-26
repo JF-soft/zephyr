@@ -83,6 +83,16 @@ SECTION_FUNC(exception.entry, __isr_vec)
 	jr k0
 
 SECTION_FUNC(exception.other, _mips_interrupt)
+#ifdef CONFIG_MIPS_PIC32MX_EIC
+	/* Only syscalls and faults reach _mips_interrupt (EIC interrupts go
+	 * through pic32mx_eic_dispatch in soc.c, compiled with GCC's
+	 * __attribute__((interrupt))). EIC does not set Status.EXL on general
+	 * exceptions, so mask interrupts with EXL until eret. */
+	mfc0 k0, CP0_STATUS
+	ori k0, k0, 0x2
+	mtc0 k0, CP0_STATUS
+	ehb
+#endif
 	.set noat
 	/*
 	 * Save caller-saved registers on current thread stack.
@@ -103,6 +113,18 @@ SECTION_FUNC(exception.other, _mips_interrupt)
 	mfc0 t1, CP0_CAUSE
 	OP_STOREREG t1, ESF_O(cause)(sp)
 
+#ifdef CONFIG_MIPS_PIC32MX_EIC
+	/* EIC entry masks interrupts via Status.IPL = Cause.RIPL (not EXL),
+	 * exactly as GCC's __attribute__((interrupt)) prologue does in the
+	 * verified getting-started project. ESF already holds original Status.
+	 * Syscalls (below) set EXL because they have no RIPL. */
+	srl t2, t1, 10
+	ins t0, t2, 10, 6
+	ins t0, zero, 1, 4
+	mtc0 t0, CP0_STATUS
+	ehb
+#endif
+
 	/*
 	 * Check if exception is the result of an interrupt or not.
 	 */
@@ -118,8 +140,7 @@ SECTION_FUNC(exception.other, _mips_interrupt)
 	/* ExcCode == 0 (INTERRUPT) ? if not, go to unhandled */
 	bnez k1, unhandled
 
-	/* EIC single-vector mode: INTSTAT.VEC (0xBF881010) holds the pending
-	 * vector number, which maps 1:1 to the Zephyr IRQ index. */
+	/* EIC: INTSTAT.VEC identifies the pending vector (1:1 with Zephyr IRQ). */
 	la t2, 0xbf881010
 	lw t2, 0(t2)
 	andi a0, t2, 0x3f
@@ -144,6 +165,14 @@ unhandled:
 	eret
 
 is_kernel_syscall:
+#ifdef CONFIG_MIPS_PIC32MX_EIC
+	/* Syscalls (arch_swap) have no RIPL; set EXL to mask interrupts
+	 * during reschedule until eret restores Status. */
+	mfc0 k0, CP0_STATUS
+	ori k0, k0, 0x2
+	mtc0 k0, CP0_STATUS
+	ehb
+#endif
 	/*
 	 * A syscall is the result of an syscall instruction, in which case the
 	 * EPC will contain the address of the syscall instruction.
@@ -297,6 +326,11 @@ no_reschedule:
 
 	OP_LOADREG k0, ESF_O(epc)(sp)
 	mtc0 k0, CP0_EPC
+#ifdef CONFIG_MIPS_PIC32MX_EIC
+	/* Match GCC's interrupt epilogue: di; ehb before restoring Status. */
+	di
+	ehb
+#endif
 	OP_LOADREG k1, ESF_O(status)(sp)
 	mtc0 k1, CP0_STATUS
 	ehb

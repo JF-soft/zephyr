@@ -26,9 +26,18 @@ static void interrupt_init(void)
 
 	mips_cp0_status_int_mask = 0;
 
+#ifndef CONFIG_MIPS_PIC32MX_EIC
+	/* On Malta EBASE is in RAM (0x80000000) and the exception vector is
+	 * copied there. On PIC32MX EBASE is 0x9D000000 in program flash
+	 * (.gen_excpt / .eic_vectors), and 0x80000180..0x800001FF holds
+	 * .bss (_kernel, slice_timeouts): copying there would corrupt the
+	 * kernel state. */
 	ebase = 0x80000000;
 
 	memcpy((void *)(ebase + 0x180), __isr_vec, 0x80);
+#else
+	ARG_UNUSED(ebase);
+#endif
 
 	/*
 	 * Disable boot exception vector in BOOTROM,
@@ -48,10 +57,13 @@ static void interrupt_init(void)
 
 FUNC_NORETURN void z_prep_c(void)
 {
-	soc_prep_hook();
-
 	arch_bss_zero();
 	arch_data_copy();
+
+	/* After RAM init and before interrupt_init(): on PIC32MX EIC the
+	 * Core Timer can interrupt during PRE_KERNEL_2, before z_init_cpu().
+	 */
+	soc_prep_hook();
 
 	interrupt_init();
 #if CONFIG_ARCH_CACHE
