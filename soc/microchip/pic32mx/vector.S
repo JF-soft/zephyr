@@ -13,7 +13,7 @@ GTEXT(__isr_vec)
 /* Exports */
 GTEXT(__start)
 GTEXT(pic32mx_gen_excpt)
-GTEXT(pic32mx_eic_vector)
+GTEXT(pic32mx_eic_vectors)
 
 SECTION_FUNC(vectors, __start)
 	/* Early bring-up indicator: RD0..RD2 outputs, LED1 (RD0) on.
@@ -43,14 +43,20 @@ pic32mx_gen_excpt:
 	jr k0
 	nop
 
-/* PIC32MX single-vector EIC entry: EBASE (0x9D000000) + 0x200.
- * The boot flash enables EIC (Cause.IV=1, IntCtl.VS=1) and leaves
- * INTCON.MVEC=0, so every interrupt arrives here. */
-.section .eic_vector, "ax", @progbits
-pic32mx_eic_vector:
-	la k0, __isr_vec
-	jr k0
+/* PIC32MX EIC multi-vector table: EBASE (0x9D000000) + 0x200 + vec * 32.
+ * Matches Microchip's _vector_spacing = 1 (32 bytes per vector) and the
+ * getting-started project linker script. Every vector jumps to the GCC
+ * __attribute__((interrupt)) dispatcher (same prologue as __ISR in
+ * getting-started/interrupt.h); INTSTAT.VEC selects the Zephyr ISR. */
+.section .eic_vectors, "ax", @progbits
+pic32mx_eic_vectors:
+	.set noreorder
+	.rept 64
+	j __isr_vec
 	nop
+	.fill 6, 4, 0
+	.endr
+	.set reorder
 
 .section .app_entry, "ax", @progbits
 GTEXT(pic32_app_entry)

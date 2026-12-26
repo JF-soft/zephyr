@@ -18,6 +18,7 @@ zephyr_ld_options(
 )
 
 zephyr_sources(vector.S)
+zephyr_sources_ifdef(CONFIG_SOC_PREP_HOOK soc.c)
 
 zephyr_include_directories(.)
 
