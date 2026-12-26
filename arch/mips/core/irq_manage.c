@@ -60,6 +60,26 @@ int arch_irq_is_enabled(unsigned int irq)
 	return read_c0_status() & (ST0_IP0 << irq);
 }
 
+static void mips_isr_dispatch(uint32_t index)
+{
+#if defined(CONFIG_GEN_SW_ISR_TABLE)
+	const struct _isr_table_entry *ite = &_sw_isr_table[index];
+
+	if (IS_ENABLED(CONFIG_TRACING_ISR)) {
+		sys_trace_isr_enter();
+	}
+
+	ite->isr(ite->arg);
+
+	if (IS_ENABLED(CONFIG_TRACING_ISR)) {
+		sys_trace_isr_exit();
+	}
+#else
+	ARG_UNUSED(index);
+	z_irq_spurious(NULL);
+#endif
+}
+
 void z_mips_enter_irq(uint32_t ipending)
 {
 	_current_cpu->nested++;
@@ -68,30 +88,12 @@ void z_mips_enter_irq(uint32_t ipending)
 	z_irq_do_offload();
 #endif
 
-#if defined(CONFIG_GEN_SW_ISR_TABLE)
 	while (ipending) {
-		int index;
-		const struct _isr_table_entry *ite;
+		int index = find_lsb_set(ipending) - 1;
 
-		if (IS_ENABLED(CONFIG_TRACING_ISR)) {
-			sys_trace_isr_enter();
-		}
-
-		index = find_lsb_set(ipending) - 1;
 		ipending &= ~BIT(index);
-
-		ite = &_sw_isr_table[index];
-
-		ite->isr(ite->arg);
-
-		if (IS_ENABLED(CONFIG_TRACING_ISR)) {
-			sys_trace_isr_exit();
-		}
+		mips_isr_dispatch(index);
 	}
-#else
-	ARG_UNUSED(ipending);
-	z_irq_spurious(NULL);
-#endif
 
 	_current_cpu->nested--;
 
@@ -99,6 +101,29 @@ void z_mips_enter_irq(uint32_t ipending)
 		z_check_stack_sentinel();
 	}
 }
+
+#ifdef CONFIG_MIPS_PIC32MX_EIC
+void z_mips_enter_irq_vec(uint32_t vec)
+{
+	_current_cpu->nested++;
+
+#ifdef CONFIG_IRQ_OFFLOAD
+	z_irq_do_offload();
+#endif
+
+	if (vec < CONFIG_NUM_IRQS) {
+		mips_isr_dispatch(vec);
+	} else {
+		z_irq_spurious(NULL);
+	}
+
+	_current_cpu->nested--;
+
+	if (IS_ENABLED(CONFIG_STACK_SENTINEL)) {
+		z_check_stack_sentinel();
+	}
+}
+#endif /* CONFIG_MIPS_PIC32MX_EIC */
 
 #ifdef CONFIG_DYNAMIC_INTERRUPTS
 int arch_irq_connect_dynamic(unsigned int irq, unsigned int priority,

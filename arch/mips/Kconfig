@@ -26,6 +26,15 @@ config GEN_SW_ISR_TABLE
 config NUM_IRQS
 	int
 
+config MIPS_PIC32MX_EIC
+	bool "PIC32MX EIC single-vector interrupt dispatch"
+	depends on SOC_FAMILY_MICROCHIP_PIC32MX
+	default y
+	help
+	  Dispatch interrupts from the PIC32MX External Interrupt Controller
+	  in single-vector mode: all interrupts enter at EBASE + 0x200 and the
+	  pending vector number is read from INTSTAT.VEC.
+
 # Bump the kernel default stack size values.
 config MAIN_STACK_SIZE
 	default 4096 if COVERAGE_GCOV

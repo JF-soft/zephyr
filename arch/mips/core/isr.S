@@ -74,6 +74,9 @@ GTEXT(z_thread_mark_switched_out)
 
 /* exports */
 GTEXT(__isr_vec)
+#ifdef CONFIG_MIPS_PIC32MX_EIC
+GTEXT(z_mips_enter_irq_vec)
+#endif
 
 SECTION_FUNC(exception.entry, __isr_vec)
 	la k0, _mips_interrupt
@@ -111,6 +114,17 @@ SECTION_FUNC(exception.other, _mips_interrupt)
 	li k0, 8
 	beq k0, k1, is_kernel_syscall
 
+#ifdef CONFIG_MIPS_PIC32MX_EIC
+	/* ExcCode == 0 (INTERRUPT) ? if not, go to unhandled */
+	bnez k1, unhandled
+
+	/* EIC single-vector mode: INTSTAT.VEC (0xBF881010) holds the pending
+	 * vector number, which maps 1:1 to the Zephyr IRQ index. */
+	la t2, 0xbf881010
+	lw t2, 0(t2)
+	andi a0, t2, 0x3f
+	j is_interrupt
+#else
 	/* a0 = ((cause & status) & CAUSE_IP_MASK) >> CAUSE_IP_SHIFT */
 	and t1, t1, t0
 	li a0, CAUSE_IP_MASK
@@ -122,6 +136,7 @@ SECTION_FUNC(exception.other, _mips_interrupt)
 
 	/* cause IP_MASK != 0 ? */
 	bnez a0, is_interrupt
+#endif
 
 unhandled:
 	move a0, sp
@@ -185,7 +200,11 @@ on_irq_stack:
 	 * Enter C interrupt handling code. Value of ipending will be the
 	 * function parameter since we put it in a0
 	 */
+#ifdef CONFIG_MIPS_PIC32MX_EIC
+	jal z_mips_enter_irq_vec
+#else
 	jal z_mips_enter_irq
+#endif
 
 on_thread_stack:
 	/* Restore thread stack pointer */

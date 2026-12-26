@@ -8,9 +8,11 @@
 
 /* Imports */
 GTEXT(__initialize)
+GTEXT(__isr_vec)
 
 /* Exports */
 GTEXT(__start)
+GTEXT(pic32mx_eic_vector)
 
 SECTION_FUNC(vectors, __start)
 	/* Early bring-up indicator: RD0..RD2 outputs, LED1 (RD0) on.
@@ -31,6 +33,15 @@ SECTION_FUNC(vectors, __start)
  * 0x9D0012C4 in program flash. Place a trampoline there so the unmodified
  * boot flash can start Zephyr cleanly.
  */
+/* PIC32MX single-vector EIC entry: EBASE (0x9D000000) + 0x200.
+ * The boot flash enables EIC (Cause.IV=1, IntCtl.VS=1) and leaves
+ * INTCON.MVEC=0, so every interrupt arrives here. */
+.section .eic_vector, "ax", @progbits
+pic32mx_eic_vector:
+	la k0, __isr_vec
+	jr k0
+	nop
+
 .section .app_entry, "ax", @progbits
 GTEXT(pic32_app_entry)
 pic32_app_entry:
