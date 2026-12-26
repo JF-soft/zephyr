@@ -71,6 +71,9 @@ SECTIONS
         *(".exception.other.*")
     } GROUP_LINK_IN(ROMABLE_REGION)
 
+    /* Microchip boot flash jumps to 0x9D0012C4 in program flash. */
+    .app_entry 0x9D0012C4 : { KEEP(*(.app_entry)) } > FLASH
+
     SECTION_PROLOGUE(_TEXT_SECTION_NAME,,)
     {
         . = ALIGN(4);
