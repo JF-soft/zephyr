@@ -60,6 +60,7 @@ _names = [
     'nxp_s32dbg',
     'openfpgaloader',
     'openocd',
+    'pic32sk',
     'probe_rs',
     'pyocd',
     'qemu',

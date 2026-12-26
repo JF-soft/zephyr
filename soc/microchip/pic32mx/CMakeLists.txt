@@ -21,6 +21,5 @@ zephyr_sources(vector.S)
 
 zephyr_include_directories(.)
 
-# Fase 0: RAM-only linker script (same base as upstream MIPS).
-# Fase 1 will replace this with the XIP flash + boot stub + DEVCFG script.
-set(SOC_LINKER_SCRIPT ${ZEPHYR_BASE}/include/zephyr/arch/mips/linker.ld CACHE INTERNAL "")
+# XIP in program flash (KSEG0 0x9D000000), data/bss in RAM (0x80000000).
+set(SOC_LINKER_SCRIPT ${CMAKE_CURRENT_SOURCE_DIR}/linker.ld CACHE INTERNAL "")
