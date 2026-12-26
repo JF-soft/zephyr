@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 CONFIG_XIP=y
+# The M4K Core Timer (EIC vector 0) has RIPL=0 and cannot be taken while
+# Status.IPL=0 (M4K only services RIPL > IPL). Timer1 (vector 4, IPC1 T1IP=2)
+# is the system clock; CP0 Count at FCPU/2 remains the 32-bit cycle source.
 CONFIG_TIMER_PIC32MX=y
 CONFIG_PICOLIBC=y
 CONFIG_BUILD_OUTPUT_HEX=y
