@@ -7,12 +7,17 @@
 
 #include <zephyr/device.h>
 #include <zephyr/drivers/gpio.h>
+#include <zephyr/drivers/gpio/gpio_utils.h>
 #include <zephyr/sys/util.h>
 
 /* PIC32MX I/O port register offsets: TRISx +0x00, PORTx +0x10, LATx +0x20 */
 #define PIC32MX_TRIS_OFFSET 0x00
 #define PIC32MX_PORT_OFFSET 0x10
 #define PIC32MX_LAT_OFFSET  0x20
+
+struct gpio_pic32mx_data {
+	struct gpio_driver_data common;
+};
 
 struct gpio_pic32mx_config {
 	uint32_t base;
@@ -116,7 +121,9 @@ static int gpio_pic32mx_init(const struct device *dev)
 			.base = DT_INST_REG_ADDR(inst),			\
 		};							\
 									\
-	DEVICE_DT_INST_DEFINE(inst, gpio_pic32mx_init, NULL, NULL,	\
+	static struct gpio_pic32mx_data gpio_pic32mx_data_##inst;	\
+	DEVICE_DT_INST_DEFINE(inst, gpio_pic32mx_init, NULL,		\
+			      &gpio_pic32mx_data_##inst,		\
 			      &gpio_pic32mx_cfg_##inst, POST_KERNEL,	\
 			      CONFIG_GPIO_INIT_PRIORITY, &gpio_pic32mx_api);
 
