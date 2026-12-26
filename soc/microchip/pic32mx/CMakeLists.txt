@@ -17,6 +17,8 @@ zephyr_ld_options(
   ${TOOLCHAIN_LD_FLAGS}
 )
 
+zephyr_sources(vector.S)
+
 zephyr_include_directories(.)
 
 # Fase 0: RAM-only linker script (same base as upstream MIPS).
