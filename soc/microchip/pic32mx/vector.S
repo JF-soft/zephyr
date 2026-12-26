@@ -12,6 +12,7 @@ GTEXT(__isr_vec)
 
 /* Exports */
 GTEXT(__start)
+GTEXT(pic32mx_gen_excpt)
 GTEXT(pic32mx_eic_vector)
 
 SECTION_FUNC(vectors, __start)
@@ -33,6 +34,15 @@ SECTION_FUNC(vectors, __start)
  * 0x9D0012C4 in program flash. Place a trampoline there so the unmodified
  * boot flash can start Zephyr cleanly.
  */
+/* PIC32MX general exception entry: EBASE (0x9D000000) + 0x180.
+ * Needed for syscalls (arch_swap / context switch) and faults while
+ * Cause.IV=1 and BEV=0. */
+.section .gen_excpt, "ax", @progbits
+pic32mx_gen_excpt:
+	la k0, __isr_vec
+	jr k0
+	nop
+
 /* PIC32MX single-vector EIC entry: EBASE (0x9D000000) + 0x200.
  * The boot flash enables EIC (Cause.IV=1, IntCtl.VS=1) and leaves
  * INTCON.MVEC=0, so every interrupt arrives here. */

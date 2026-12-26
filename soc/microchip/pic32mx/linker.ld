@@ -64,7 +64,8 @@ SECTIONS
         KEEP(*(.reset.*))
     } GROUP_LINK_IN(ROMABLE_REGION)
 
-    /* PIC32MX EIC single-vector entry: EBASE (0x9D000000) + 0x200 */
+    /* PIC32MX exception entry points (EBASE = 0x9D000000, Cause.IV=1, BEV=0) */
+    .gen_excpt 0x9D000180 : { KEEP(*(.gen_excpt)) } > FLASH
     .eic_vector 0x9D000200 : { KEEP(*(.eic_vector)) } > FLASH
 
     SECTION_PROLOGUE(_EXCEPTION_SECTION_NAME,,)
