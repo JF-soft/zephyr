@@ -1,0 +1,22 @@
+# Copyright (c) 2026 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+config SOC_FAMILY_MICROCHIP_PIC32MX
+	bool
+
+config SOC_SERIES_PIC32MX7
+	bool
+	select SOC_FAMILY_MICROCHIP_PIC32MX
+
+config SOC_PIC32MX795F512L
+	bool
+	select SOC_SERIES_PIC32MX7
+
+config SOC_FAMILY
+	default "microchip_pic32mx" if SOC_FAMILY_MICROCHIP_PIC32MX
+
+config SOC_SERIES
+	default "pic32mx7" if SOC_SERIES_PIC32MX7
+
+config SOC
+	default "pic32mx795f512l" if SOC_PIC32MX795F512L

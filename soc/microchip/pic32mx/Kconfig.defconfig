@@ -1,0 +1,12 @@
+# Copyright (c) 2026 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+if SOC_FAMILY_MICROCHIP_PIC32MX
+
+config SYS_CLOCK_HW_CYCLES_PER_SEC
+	default 80000000
+
+config NUM_IRQS
+	default 96
+
+endif # SOC_FAMILY_MICROCHIP_PIC32MX

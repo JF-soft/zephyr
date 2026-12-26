@@ -1,0 +1,35 @@
+/*
+ * Copyright (c) 2026 Jonatan R. Fischer
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/dts-v1/;
+
+#include "skeleton.dtsi"
+
+/ {
+	model = "Microchip PIC32 Ethernet Starter Kit (DM320004)";
+	compatible = "microchip,pic32_eth_sk2";
+
+	chosen {
+		zephyr,sram = &sram0;
+	};
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		cpu@0 {
+			compatible = "mips,mips32r2";
+			reg = <0>;
+			device_type = "cpu";
+			clock-frequency = <80000000>;
+		};
+	};
+
+	sram0: memory@80000000 {
+		device_type = "memory";
+		compatible = "mmio-sram";
+		reg = <0x80000000 0x20000>; /* 128 KB */
+	};
+};

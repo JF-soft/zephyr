@@ -1,0 +1,9 @@
+# Copyright (c) 2026 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+family:
+  - name: microchip_pic32mx
+    series:
+      - name: pic32mx7
+        socs:
+          - name: pic32mx795f512l

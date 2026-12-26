@@ -1,0 +1,9 @@
+# Copyright (c) 2026 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+board:
+  name: pic32_eth_sk2
+  full_name: PIC32 Ethernet Starter Kit (DM320004)
+  vendor: microchip
+  socs:
+    - name: pic32mx795f512l
