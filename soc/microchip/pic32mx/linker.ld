@@ -64,6 +64,9 @@ SECTIONS
         KEEP(*(.reset.*))
     } GROUP_LINK_IN(ROMABLE_REGION)
 
+    /* PIC32MX EIC single-vector entry: EBASE (0x9D000000) + 0x200 */
+    .eic_vector 0x9D000200 : { KEEP(*(.eic_vector)) } > FLASH
+
     SECTION_PROLOGUE(_EXCEPTION_SECTION_NAME,,)
     {
         . = ALIGN(4);
@@ -114,6 +117,7 @@ SECTIONS
         . = ALIGN(8);
         _image_ram_start = .;
         __data_ram_start = .;
+    __data_region_start = .;
 
         *(.data)
         *(.data.*)
@@ -130,6 +134,8 @@ SECTIONS
 #include <snippets-data-sections.ld>
 
     __data_ram_end = .;
+    __data_region_end = .;
+    __data_region_load_start = LOADADDR(_DATA_SECTION_NAME);
 
     SECTION_DATA_PROLOGUE(_BSS_SECTION_NAME,(NOLOAD),)
     {
