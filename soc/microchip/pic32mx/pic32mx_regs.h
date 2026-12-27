@@ -1,0 +1,168 @@
+/*
+ * Copyright (c) 2026 Jonatan R. Fischer
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * PIC32MX795F512L register offsets and bit definitions for the interrupt
+ * controller and Ethernet/MAC/MIIM blocks. Sources: DS61108E (§8),
+ * DS61155A (§35), DS60001156H (Table 4-47) and NuttX pic32mx_int.h.
+ * All addresses are KSEG1 virtual (0xBF80_0000 / 0xBF88_0000).
+ */
+
+#ifndef ZEPHYR_SOC_MICROCHIP_PIC32MX_REGS_H_
+#define ZEPHYR_SOC_MICROCHIP_PIC32MX_REGS_H_
+
+#include <zephyr/sys/util.h>
+
+/* Interrupt controller (DS61108E, NuttX pic32mx_int.h).
+ * Use full absolute addresses: MIPS GCC folds BASE + large offset expressions
+ * into a truncated 16-bit immediate in volatilestore instructions.
+ */
+#define PIC32MX_IFS0          0xBF881030U
+#define PIC32MX_IFS0CLR       0xBF881034U
+#define PIC32MX_IFS1          0xBF881040U
+#define PIC32MX_IFS1CLR       0xBF881044U
+#define PIC32MX_IEC0          0xBF881060U
+#define PIC32MX_IEC0SET       0xBF881068U
+#define PIC32MX_IEC1          0xBF881070U
+#define PIC32MX_IEC1CLR       0xBF881074U
+#define PIC32MX_IEC1SET       0xBF881078U
+#define PIC32MX_IPC11         0xBF881140U
+#define PIC32MX_IPC11CLR      0xBF881144U
+#define PIC32MX_IPC11SET      0xBF881148U
+#define PIC32MX_IPC12         0xBF881150U
+#define PIC32MX_IPC12CLR      0xBF881154U
+#define PIC32MX_IPC12SET      0xBF881158U
+
+#define PIC32MX_USB_IF        BIT(25) /* IFS1<25> / IEC1<25>, EIC vector 45 */
+#define PIC32MX_USB_IP_SHIFT  10     /* IPC11<12:10> */
+#define PIC32MX_USB_IP_MASK   (0x7U << PIC32MX_USB_IP_SHIFT)
+#define PIC32MX_ETH_IF        BIT(28) /* IFS1<28> / IEC1<28>, EIC vector 48 */
+#define PIC32MX_ETH_IP_SHIFT  2      /* IPC12<4:2> */
+#define PIC32MX_ETH_IP_MASK   (0x7U << PIC32MX_ETH_IP_SHIFT)
+
+/* Ethernet controller (DS61155A Table 35-1, offsets from 0xBF889000) */
+#define PIC32MX_ETH_BASE      0xBF889000U
+
+#define ETHCON1_OFF           0x000U
+#define ETHCON1_CLR           0x004U
+#define ETHCON1_SET           0x008U
+#define ETHCON1_ON            BIT(15)
+#define ETHCON1_TXRTS         BIT(9)
+#define ETHCON1_RXEN          BIT(8)
+#define ETHCON1_BUFCDEC       BIT(0)
+
+#define ETHCON2_OFF           0x010U
+#define ETHCON2_RXBUFSZ_1536  (0x60U << 4) /* 1536 B: RXBUFSZ<10:4> = 96 * 16 */
+
+#define ETHTXST_OFF           0x020U
+#define ETHRXST_OFF           0x030U
+#define ETHHT0_OFF            0x040U
+#define ETHHT1_OFF            0x050U
+#define ETHRXFC_OFF           0x0A0U
+#define ETHRXFC_HTEN          BIT(15)
+#define ETHRXFC_CRCOKEN       BIT(6)
+#define ETHRXFC_RUNTEN        BIT(4)
+#define ETHRXFC_UCEN          BIT(3)
+#define ETHRXFC_BCEN          BIT(0)
+#define ETHRXWM_OFF           0x0B0U
+#define ETHRXWM_RXFWM_SHIFT   16
+#define ETHRXWM_RXEWM_SHIFT   0
+
+#define ETHIEN_OFF            0x0C0U
+#define ETHIEN_CLR            0x0C4U
+#define ETHIEN_SET            0x0C8U
+#define ETHIEN_RXDONEIE       BIT(7)
+#define ETHIEN_PKTPENDIE      BIT(6)
+#define ETHIEN_TXDONEIE       BIT(3)
+
+#define ETHIRQ_OFF            0x0D0U
+#define ETHIRQ_CLR            0x0D4U
+#define ETHIRQ_RXDONE         BIT(7)
+#define ETHIRQ_PKTPEND        BIT(6)
+#define ETHIRQ_RXACT          BIT(5)
+#define ETHIRQ_TXDONE         BIT(3)
+#define ETHIRQ_TXABORT        BIT(2)
+#define ETHIRQ_RXBUFNA        BIT(1)
+#define ETHIRQ_RXOVFLW        BIT(0)
+#define ETHIRQ_FWMARK         BIT(8)
+
+#define ETHSTAT_OFF           0x0E0U
+#define ETHSTAT_BUFCNT_SHIFT  16
+#define ETHSTAT_ETHBUSY       BIT(7)
+#define ETHSTAT_TXBUSY        BIT(6)
+#define ETHSTAT_RXBUSY        BIT(5)
+
+/* MAC configuration registers */
+#define EMAC1CFG1_OFF         0x200U
+#define EMAC1CFG1_CLR         0x204U
+#define EMAC1CFG1_SET         0x208U
+#define EMAC1CFG1_SOFTRESET   BIT(15)
+#define EMAC1CFG1_LOOPBACK    BIT(4)
+#define EMAC1CFG1_RXENABLE    BIT(0)
+
+#define EMAC1CFG2_OFF         0x210U
+#define EMAC1CFG2_CLR         0x214U
+#define EMAC1CFG2_SET         0x218U
+#define EMAC1CFG2_PADENABLE   BIT(5)
+#define EMAC1CFG2_CRCENABLE   BIT(4)
+#define EMAC1CFG2_FULLDPLX    BIT(0)
+
+#define EMAC1IPGT_OFF         0x220U
+#define EMAC1IPGT_FULLDPLX    0x15U
+#define EMAC1IPGT_HALFDPLX    0x12U
+#define EMAC1IPGR_OFF         0x230U
+#define EMAC1CLRT_OFF         0x240U
+#define EMAC1MAXF_OFF         0x250U
+#define EMAC1SUPP_OFF         0x260U
+#define EMAC1SUPP_CLR         0x264U
+#define EMAC1SUPP_SET         0x268U
+#define EMAC1SUPP_RESETRMII   BIT(11)
+#define EMAC1SUPP_SPEEDRMII   BIT(8)
+
+#define EMAC1MCFG_OFF         0x280U
+#define EMAC1MCFG_CLR         0x284U
+#define EMAC1MCFG_SET         0x288U
+#define EMAC1MCFG_RESETMGMT   BIT(15)
+#define EMAC1MCFG_CLKSEL_DIV40 (8U << 2) /* 80 MHz / 40 = 2 MHz */
+
+#define EMAC1MCMD_OFF         0x290U
+#define EMAC1MCMD_READ        BIT(0)
+#define EMAC1MADR_OFF         0x2A0U
+#define EMAC1MWTD_OFF         0x2B0U
+#define EMAC1MRDD_OFF         0x2C0U
+#define EMAC1MIND_OFF         0x2D0U
+#define EMAC1MIND_NOTVALID    BIT(2)
+#define EMAC1MIND_MIIMBUSY    BIT(0)
+
+#define EMAC1SA0_OFF          0x300U
+#define EMAC1SA1_OFF          0x310U
+#define EMAC1SA2_OFF          0x320U
+
+/* Ethernet DMA descriptor control word (DS61155A Tables 35-7/35-8) */
+#define ED_SOP                BIT(31)
+#define ED_EOP                BIT(30)
+#define ED_BYTE_COUNT         (0x7ffU << 16)
+#define ED_NPV                BIT(8)
+#define ED_EOWN               BIT(7)
+
+/* Absolute KSEG1 addresses for registers accessed directly via PIC32MX_REG,
+ * avoiding BASE + offset arithmetic in volatile stores (see note above). */
+#define PIC32MX_ETHCON1_CLR   0xBF889004U
+#define PIC32MX_ETHCON1_SET   0xBF889008U
+#define PIC32MX_ETHSTAT_A     0xBF8890E0U
+#define PIC32MX_EMAC1CFG1_SET 0xBF889208U
+#define PIC32MX_EMAC1CFG1_CLR 0xBF889204U
+#define PIC32MX_EMAC1SUPP_SET 0xBF889268U
+#define PIC32MX_EMAC1SUPP_CLR 0xBF889264U
+#define PIC32MX_EMAC1MCFG     0xBF889280U
+#define PIC32MX_EMAC1MCFG_CLR 0xBF889284U
+#define PIC32MX_EMAC1MCFG_SET 0xBF889288U
+#define PIC32MX_EMAC1MCMD     0xBF889290U
+#define PIC32MX_EMAC1MADR     0xBF8892A0U
+#define PIC32MX_EMAC1MWTD     0xBF8892B0U
+#define PIC32MX_EMAC1MRDD     0xBF8892C0U
+#define PIC32MX_EMAC1MIND     0xBF8892D0U
+
+#define PIC32MX_REG(addr)     (*(volatile uint32_t *)(addr))
+
+#endif /* ZEPHYR_SOC_MICROCHIP_PIC32MX_REGS_H_ */
