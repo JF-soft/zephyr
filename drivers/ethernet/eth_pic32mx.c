@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * PIC32MX795F512L Ethernet MAC driver (RMII, DP83848C on DM320004).
- * Register and descriptor facts: DS61155A sections 35.4.9 and 35.4.10.
+ * Register and descriptor facts: pic32mx_regs.h, DS61155A §35.4.9/35.4.10.
  */
 
 #define DT_DRV_COMPAT microchip_pic32mx_eth
@@ -17,93 +17,14 @@
 #include <zephyr/net/phy.h>
 #include <zephyr/sys/util.h>
 
+#include <pic32mx_regs.h>
+
 #define LOG_MODULE_NAME eth_pic32mx
 #define LOG_LEVEL       CONFIG_ETHERNET_LOG_LEVEL
 #include <zephyr/logging/log.h>
 LOG_MODULE_REGISTER(LOG_MODULE_NAME);
 
 #define ETH_IRQ       48
-#define ETH_IRQ_BIT   BIT(28) /* IFS1<28> / IEC1<28> */
-#define IFS1CLR       (*(volatile uint32_t *)0xBF881044)
-#define IEC1CLR       (*(volatile uint32_t *)0xBF881068)
-#define IEC1SET       (*(volatile uint32_t *)0xBF881068)
-#define IPC12CLR      (*(volatile uint32_t *)0xBF8810B4)
-#define IPC12SET      (*(volatile uint32_t *)0xBF8810B8)
-
-/* Register offsets from ETHCON1 (0xBF889000) */
-#define ETHCON1_OFF   0x000
-#define ETHCON1_CLR   0x004
-#define ETHCON1_SET   0x008
-#define ETHCON1_ON    BIT(15)
-#define ETHCON1_TXRTS BIT(9)
-#define ETHCON1_RXEN  BIT(8)
-#define ETHCON1_BUFCDEC BIT(0)
-
-#define ETHCON2_OFF   0x010
-#define ETHCON2_RXBUFSZ 0x60 /* 1536 bytes in 16-byte increments */
-
-#define ETHTXST_OFF   0x020
-#define ETHRXST_OFF   0x030
-
-#define ETHIEN_OFF    0x0C0
-#define ETHIEN_CLR    0x0C4
-#define ETHIEN_SET    0x0C8
-#define ETHIEN_TXDONEIE BIT(3)
-#define ETHIEN_PKTPENDIE BIT(6)
-
-#define ETHIRQ_OFF    0x0D0
-#define ETHIRQ_CLR    0x0D4
-#define ETHIRQ_TXDONE BIT(3)
-#define ETHIRQ_PKTPEND BIT(1)
-
-#define ETHSTAT_OFF   0x0E0
-
-#define EMAC1CFG1_OFF 0x200
-#define EMAC1CFG1_SET 0x208
-#define EMAC1CFG1_CLR 0x204
-#define EMAC1CFG1_SOFTRESET BIT(15)
-#define EMAC1CFG1_RXENABLE  BIT(0)
-
-#define EMAC1CFG2_OFF 0x210
-#define EMAC1CFG2_CLR 0x214
-#define EMAC1CFG2_SET 0x218
-#define EMAC1CFG2_PADENABLE BIT(11)
-#define EMAC1CFG2_CRCENABLE BIT(10)
-#define EMAC1CFG2_FULLDPLX  BIT(1)
-
-#define EMAC1MAXF_OFF 0x250
-#define EMAC1IPGT_OFF 0x2100
-#define EMAC1SUPP_OFF 0x260
-#define EMAC1SUPP_SET 0x268
-#define EMAC1SUPP_CLR 0x264
-#define EMAC1SUPP_RESETRMII BIT(11)
-#define EMAC1SUPP_SPEEDRMII BIT(8)
-
-#define EMAC1MCFG_OFF 0x280
-#define EMAC1MCFG_SET 0x288
-#define EMAC1MCFG_CLR 0x284
-#define EMAC1MCFG_RESETMGMT BIT(15)
-#define EMAC1MCFG_CLKSEL_DIV40 (8 << 2)
-
-#define EMAC1SA0_OFF  0x300
-#define EMAC1SA1_OFF  0x310
-#define EMAC1SA2_OFF  0x320
-
-#define ETHRXFC_OFF   0x140
-#define ETHRXFC_HTEN   BIT(0)
-#define ETHRXFC_CRCOKEN BIT(2)
-#define ETHRXFC_RUNTEN BIT(5)
-#define ETHRXFC_UCEN   BIT(6)
-#define ETHRXFC_BCEN   BIT(8)
-#define ETHHT0_OFF    0x120
-#define ETHHT1_OFF    0x130
-
-#define ED_SOP        BIT(31)
-#define ED_EOP        BIT(30)
-#define ED_BYTE_COUNT (0x7ffU << 16)
-#define ED_NPV        BIT(8)
-#define ED_EOWN       BIT(7)
-
 #define RX_DESC_COUNT 4
 #define RX_BUF_SIZE   1536
 #define TX_BUF_SIZE   1536
@@ -130,7 +51,6 @@ struct eth_pic32mx_data {
 	struct eth_desc rx_desc[RX_DESC_COUNT] __aligned(16);
 	uint8_t rx_buf[RX_DESC_COUNT][RX_BUF_SIZE] __aligned(16);
 	uint32_t rx_idx;
-	bool link_up;
 };
 
 static inline volatile uint32_t *eth_reg(const struct device *dev, uint32_t off)
@@ -157,14 +77,16 @@ static void eth_pic32mx_isr(const void *arg)
 	uint32_t irq;
 
 	irq = *eth_reg(dev, ETHIRQ_OFF);
-	if ((irq & ETHIRQ_TXDONE) != 0U) {
-		*eth_reg(dev, ETHIRQ_CLR) = ETHIRQ_TXDONE;
-	}
-	if ((irq & ETHIRQ_PKTPEND) != 0U) {
+	/* ETHIRQ bits are persistent until explicitly cleared. */
+	*eth_reg(dev, ETHIRQ_CLR) = irq & (ETHIRQ_TXDONE | ETHIRQ_TXABORT |
+					  ETHIRQ_RXDONE | ETHIRQ_RXACT |
+					  ETHIRQ_RXBUFNA | ETHIRQ_RXOVFLW);
+	if ((irq & (ETHIRQ_RXDONE | ETHIRQ_PKTPEND | ETHIRQ_RXACT |
+		    ETHIRQ_RXBUFNA | ETHIRQ_RXOVFLW)) != 0U) {
 		*eth_reg(dev, ETHIEN_CLR) = ETHIEN_PKTPENDIE;
 		k_work_submit(&data->rx_work);
 	}
-	IFS1CLR = ETH_IRQ_BIT;
+	PIC32MX_REG(PIC32MX_IFS1CLR) = PIC32MX_ETH_IF;
 }
 
 static void eth_pic32mx_rx_work(struct k_work *work)
@@ -182,11 +104,19 @@ static void eth_pic32mx_rx_work(struct k_work *work)
 		if ((ctrl & ED_EOWN) != 0U) {
 			break;
 		}
+		if ((ctrl & (ED_SOP | ED_EOP)) != (ED_SOP | ED_EOP) ||
+		    (desc->status2 & BIT(23)) == 0U) {
+			LOG_ERR("RX descriptor error ctrl=%08x rsv=%08x",
+				ctrl, desc->status2);
+			break;
+		}
+		/* DS61155A §35.4.1.7: the 4-byte FCS is stored in the RX buffer. */
 		len = (uint16_t)((ctrl & ED_BYTE_COUNT) >> 16);
-		if (len == 0U || len > RX_BUF_SIZE) {
+		if (len < 4U || len > RX_BUF_SIZE) {
 			LOG_ERR("Invalid RX length %u", len);
 			break;
 		}
+		len -= 4U;
 
 		pkt = net_pkt_alloc_with_buffer(data->iface, len, AF_UNSPEC, 0, K_NO_WAIT);
 		if (pkt == NULL) {
@@ -213,7 +143,7 @@ static void eth_pic32mx_rx_work(struct k_work *work)
 	}
 
 	*eth_reg(dev, ETHIEN_SET) = ETHIEN_PKTPENDIE;
-	IFS1CLR = ETH_IRQ_BIT;
+	PIC32MX_REG(PIC32MX_IFS1CLR) = PIC32MX_ETH_IF;
 }
 
 static int eth_pic32mx_send(const struct device *dev, struct net_pkt *pkt)
@@ -248,16 +178,28 @@ static int eth_pic32mx_send(const struct device *dev, struct net_pkt *pkt)
 	return 0;
 }
 
+static void eth_pic32mx_phy_link_cb(const struct device *pdev,
+				    struct phy_link_state *state,
+				    void *user_data);
+
 static void eth_pic32mx_iface_init(struct net_if *iface)
 {
 	const struct device *dev = net_if_get_device(iface);
+	const struct eth_pic32mx_config *cfg = dev->config;
 	struct eth_pic32mx_data *data = dev->data;
+	struct phy_link_state state;
 
 	data->iface = iface;
 	net_if_set_link_addr(iface, data->mac_addr, sizeof(data->mac_addr),
 			     NET_LINK_ETHERNET);
 	ethernet_init(iface);
 	net_if_carrier_off(iface);
+	if (device_is_ready(cfg->phy)) {
+		if (phy_get_link_state(cfg->phy, &state) == 0) {
+			net_eth_carrier_set(iface, state.is_up);
+		}
+		phy_link_callback_set(cfg->phy, eth_pic32mx_phy_link_cb, (void *)dev);
+	}
 }
 
 static void eth_pic32mx_phy_link_cb(const struct device *pdev,
@@ -281,10 +223,10 @@ static void eth_pic32mx_phy_link_cb(const struct device *pdev,
 		}
 		if (PHY_LINK_IS_FULL_DUPLEX(state->speed)) {
 			*eth_reg(dev, EMAC1CFG2_SET) = EMAC1CFG2_FULLDPLX;
-			*eth_reg(dev, EMAC1IPGT_OFF) = 0x15;
+			*eth_reg(dev, EMAC1IPGT_OFF) = EMAC1IPGT_FULLDPLX;
 		} else {
 			*eth_reg(dev, EMAC1CFG2_CLR) = EMAC1CFG2_FULLDPLX;
-			*eth_reg(dev, EMAC1IPGT_OFF) = 0x12;
+			*eth_reg(dev, EMAC1IPGT_OFF) = EMAC1IPGT_HALFDPLX;
 		}
 	}
 }
@@ -348,15 +290,15 @@ static int eth_pic32mx_init(const struct device *dev)
 
 	k_work_init(&data->rx_work, eth_pic32mx_rx_work);
 
-	IEC1CLR = ETH_IRQ_BIT;
-	IFS1CLR = ETH_IRQ_BIT;
+	PIC32MX_REG(PIC32MX_IEC1CLR) = PIC32MX_ETH_IF;
+	PIC32MX_REG(PIC32MX_IFS1CLR) = PIC32MX_ETH_IF;
 	*eth_reg(dev, ETHIEN_OFF) = 0;
 	*eth_reg(dev, ETHIRQ_OFF) = 0;
 
 	/* DS61155A §35.4.10: disable controller, wait for ETHBUSY to clear. */
 	*eth_reg(dev, ETHCON1_CLR) = ETHCON1_ON | ETHCON1_TXRTS | ETHCON1_RXEN;
 	timeout = 100000;
-	while ((*eth_reg(dev, ETHSTAT_OFF) & BIT(7)) != 0U) {
+	while ((*eth_reg(dev, ETHSTAT_OFF) & ETHSTAT_ETHBUSY) != 0U) {
 		if (--timeout == 0U) {
 			return -ETIMEDOUT;
 		}
@@ -384,10 +326,11 @@ static int eth_pic32mx_init(const struct device *dev)
 	*eth_reg(dev, ETHHT1_OFF) = 0;
 	*eth_reg(dev, ETHRXFC_OFF) = ETHRXFC_HTEN | ETHRXFC_CRCOKEN |
 				     ETHRXFC_RUNTEN | ETHRXFC_UCEN | ETHRXFC_BCEN;
+	*eth_reg(dev, ETHRXWM_OFF) = (4U << ETHRXWM_RXFWM_SHIFT);
 	*eth_reg(dev, EMAC1CFG1_OFF) = EMAC1CFG1_RXENABLE;
 	*eth_reg(dev, EMAC1CFG2_OFF) = EMAC1CFG2_PADENABLE | EMAC1CFG2_CRCENABLE |
 				       EMAC1CFG2_FULLDPLX;
-	*eth_reg(dev, EMAC1IPGT_OFF) = 0x15;
+	*eth_reg(dev, EMAC1IPGT_OFF) = EMAC1IPGT_FULLDPLX;
 	*eth_reg(dev, EMAC1MAXF_OFF) = RX_BUF_SIZE;
 
 	/* TX descriptor ring (one entry, linked to itself). */
@@ -397,11 +340,11 @@ static int eth_pic32mx_init(const struct device *dev)
 	data->tx_desc.status2 = 0;
 	data->tx_desc.next = phys_addr(&data->tx_desc);
 
-	/* RX descriptor ring. */
+	/* RX descriptor ring, handed to the RX DMA before enabling RXEN. */
 	for (uint32_t i = 0; i < RX_DESC_COUNT; i++) {
 		struct eth_desc *desc = &data->rx_desc[i];
 
-		desc->control = 0;
+		desc->control = ED_NPV | ED_EOWN;
 		desc->address = phys_addr(data->rx_buf[i]);
 		desc->status1 = 0;
 		desc->status2 = 0;
@@ -411,19 +354,17 @@ static int eth_pic32mx_init(const struct device *dev)
 
 	*eth_reg(dev, ETHTXST_OFF) = phys_addr(&data->tx_desc);
 	*eth_reg(dev, ETHRXST_OFF) = phys_addr(&data->rx_desc[0]);
-	*eth_reg(dev, ETHCON2_OFF) = ETHCON2_RXBUFSZ;
+	*eth_reg(dev, ETHCON2_OFF) = ETHCON2_RXBUFSZ_1536;
 
 	IRQ_CONNECT(ETH_IRQ, 0, eth_pic32mx_isr, DEVICE_DT_INST_GET(0), 0);
-	IPC12CLR = 0x1C;
-	IPC12SET = 2 << 2; /* ETHIP = 2 */
-	IFS1CLR = ETH_IRQ_BIT;
+	PIC32MX_REG(PIC32MX_IPC12CLR) = PIC32MX_ETH_IP_MASK;
+	PIC32MX_REG(PIC32MX_IPC12SET) = 2U << PIC32MX_ETH_IP_SHIFT;
+	PIC32MX_REG(PIC32MX_IFS1CLR) = PIC32MX_ETH_IF;
 	*eth_reg(dev, ETHIEN_SET) = ETHIEN_TXDONEIE | ETHIEN_PKTPENDIE;
-	IEC1SET = ETH_IRQ_BIT;
+	PIC32MX_REG(PIC32MX_IEC1SET) = PIC32MX_ETH_IF;
 	*eth_reg(dev, ETHCON1_SET) = ETHCON1_ON | ETHCON1_RXEN;
 
-	if (device_is_ready(cfg->phy)) {
-		phy_link_callback_set(cfg->phy, eth_pic32mx_phy_link_cb, (void *)dev);
-	} else {
+	if (!device_is_ready(cfg->phy)) {
 		LOG_ERR("PHY device not ready");
 	}
 
