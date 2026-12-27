@@ -1,0 +1,12 @@
+# Copyright (c) 2026 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+config ETH_PIC32MX
+	bool "PIC32MX Ethernet MAC driver"
+	default y
+	depends on DT_HAS_MICROCHIP_PIC32MX_ETH_ENABLED
+	select ETH_PHY_DRIVER
+	select MDIO
+	help
+	  Enable the Ethernet MAC controller built into PIC32MX5/6/7 devices
+	  (RMII mode, DMA descriptor tables in SRAM, DS61155 section 35).

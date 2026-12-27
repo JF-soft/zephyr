@@ -52,6 +52,13 @@
 			status = "okay";
 		};
 
+		eth0: eth@bf889000 {
+			compatible = "microchip,pic32mx-eth";
+			reg = <0xbf889000 0x300>; /* ETHCON1..EMAC1SA* */
+			phy-handle = <&phy0>;
+			status = "okay";
+		};
+
 		mdio0: mdio@bf889280 {
 			compatible = "microchip,pic32mx-mdio";
 			reg = <0xbf889280 0x60>; /* EMAC1MCFG..EMAC1MIND */
