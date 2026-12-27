@@ -51,6 +51,22 @@
 			#gpio-cells = <2>;
 			status = "okay";
 		};
+
+		mdio0: mdio@bf889280 {
+			compatible = "microchip,pic32mx-mdio";
+			reg = <0xbf889280 0x60>; /* EMAC1MCFG..EMAC1MIND */
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "okay";
+
+			/* DP83848C on DM320004 (ID 0x20005c90, RMII mode).
+			 * Responds at PHYAD 8..15; strapped base address 8. */
+			phy0: ethernet-phy@8 {
+				compatible = "ethernet-phy";
+				reg = <8>;
+				status = "okay";
+			};
+		};
 	};
 
 	leds {

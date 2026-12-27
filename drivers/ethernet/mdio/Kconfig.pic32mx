@@ -1,0 +1,9 @@
+# Copyright (c) 2026 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+config MDIO_PIC32MX
+	bool "PIC32MX MIIM (MDIO) controller"
+	depends on SOC_FAMILY_MICROCHIP_PIC32MX
+	help
+	  Enable the MDIO bus controller built into the PIC32MX Ethernet MAC
+	  (EMAC1M* registers, DS61155 section 35.4.6).

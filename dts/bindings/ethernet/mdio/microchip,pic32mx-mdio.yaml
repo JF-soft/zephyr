@@ -1,0 +1,15 @@
+# Copyright (c) 2026 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  PIC32MX Ethernet MAC MII Management (MDIO) controller. The register block
+  starts at EMAC1MCFG (0xBF889280) and spans the MIIM registers through
+  EMAC1MIND (0xBF8892D0).
+
+compatible: "microchip,pic32mx-mdio"
+
+include: mdio-controller.yaml
+
+properties:
+  reg:
+    required: true
