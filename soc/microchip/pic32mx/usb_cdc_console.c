@@ -3,20 +3,28 @@
  * SPDX-License-Identifier: Apache-2.0
  *
  * Zephyr printk -> USB CDC ACM console for PIC32MX795F512L (DM320004, J5),
- * using M-Stack (Apache-2.0) in polling mode from the Zephyr idle thread.
+ * using M-Stack (Apache-2.0) driven by the USB EIC interrupt (vector 45).
  * Requires DEVCFG2 with the USB PLL enabled (0xFFF879D9 on this board).
  */
 
 #include <zephyr/kernel.h>
 #include <zephyr/init.h>
+#include <zephyr/irq.h>
 #include <zephyr/sys/printk-hooks.h>
 
 #include "usb.h"
 #include "usb_ch9.h"
 #include "usb_cdc.h"
 
-#define CDC_RING_SIZE 256
+#define CDC_RING_SIZE 1024
 #define CDC_EP        2 /* CDC ACM bulk IN/OUT data endpoint */
+
+#define USB_VEC       45
+#define USBIF         BIT(25) /* IFS1<25> / IEC1<25> */
+#define IFS1CLR       (*(volatile uint32_t *)0xBF881044)
+#define IEC1SET       (*(volatile uint32_t *)0xBF881068)
+#define IPC11CLR      (*(volatile uint32_t *)0xBF881144)
+#define IPC11SET      (*(volatile uint32_t *)0xBF881148)
 
 static uint8_t cdc_ring[CDC_RING_SIZE];
 static uint16_t cdc_head;
@@ -65,11 +73,6 @@ int8_t pic32mx_cdc_setup_request(const struct setup_packet *setup)
 	return process_cdc_setup_request(setup);
 }
 
-bool pic32mx_usb_cdc_ready(void)
-{
-	return usb_is_configured();
-}
-
 static void cdc_flush(void)
 {
 	unsigned char *buf;
@@ -91,7 +94,17 @@ static void cdc_flush(void)
 	}
 }
 
-void pic32mx_usb_cdc_poll(void)
+static void usb_isr(const void *arg)
+{
+	ARG_UNUSED(arg);
+
+	usb_service();		/* clears the source in U1IR */
+	IFS1CLR = USBIF;	/* then clear the peripheral interrupt */
+	cdc_flush();		/* chain the next IN packet */
+}
+
+/* Used by the fatal error path where interrupts are locked. */
+void pic32mx_usb_cdc_flush_polled(void)
 {
 	usb_service();
 	cdc_flush();
@@ -99,18 +112,27 @@ void pic32mx_usb_cdc_poll(void)
 
 static int pic32mx_cdc_putchar(int c)
 {
+	unsigned int key = irq_lock();
 	uint16_t next = (cdc_head + 1) % CDC_RING_SIZE;
 
 	if (next != cdc_tail) {
 		cdc_ring[cdc_head] = (uint8_t)c;
 		cdc_head = next;
 	}
+	cdc_flush();
+	irq_unlock(key);
 	return c;
 }
 
 static int pic32mx_cdc_console_init(void)
 {
-	usb_init();
+	IRQ_CONNECT(USB_VEC, 0, usb_isr, NULL, 0);
+
+	IPC11CLR = 0x1F00;
+	IPC11SET = 2 << 10;	/* USBIP = 2 */
+	IFS1CLR = USBIF;
+	usb_init();		/* enables IEC1.USBIE with USB_USE_INTERRUPTS */
+	IEC1SET = USBIF;
 	__printk_hook_install(pic32mx_cdc_putchar);
 	return 0;
 }
