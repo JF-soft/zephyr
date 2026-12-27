@@ -3,3 +3,12 @@
 
 config SOC_FAMILY_MICROCHIP_PIC32MX
 	select MIPS
+
+config PIC32MX_USB_CDC_CONSOLE
+	bool "PIC32MX USB CDC ACM printk console (J5)"
+	depends on SOC_PIC32MX795F512L
+	help
+	  Route printk() to the USB OTG device port (J5 on DM320004) as a
+	  CDC ACM serial console, using the vendored M-Stack (Apache-2.0)
+	  in polling mode from the idle thread. Requires DEVCFG2 with the
+	  USB PLL enabled (0xFFF879D9).
