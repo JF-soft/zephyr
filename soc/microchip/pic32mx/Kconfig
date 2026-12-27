@@ -4,6 +4,130 @@
 config SOC_FAMILY_MICROCHIP_PIC32MX
 	select MIPS
 
+config PIC32MX_OWN_BOOTLOADER
+	bool "Build open-source boot flash image with configurable DEVCFG"
+	depends on SOC_PIC32MX795F512L
+	help
+	  Generate zephyr_boot.hex with an open-source reset stub at
+	  0x1FC00000 and the four DEVCFG words at 0x1FC02FF0, configured from
+	  Kconfig instead of relying on a vendor boot flash. Programming this
+	  image requires PIC32PROG_ERASE_BFM=1 with pic32prog.
+
+if PIC32MX_OWN_BOOTLOADER
+
+# Derived automatically from enabled peripherals; no user prompt.
+config PIC32MX_USB_PLL
+	bool
+	default y if PIC32MX_USB_CDC_CONSOLE
+	default n
+
+choice PIC32MX_ETH_PIN_SELECT
+	prompt "Ethernet I/O pin selection (FETHIO)"
+	default PIC32MX_ETH_PINS_ALTERNATE
+	help
+	  Select the RMII/MII pin set connected to the board's PHY
+	  (DEVCFG3.FETHIO, DS60001156H Register 28-4).
+
+config PIC32MX_ETH_PINS_DEFAULT
+	bool "Default Ethernet I/O pins"
+
+config PIC32MX_ETH_PINS_ALTERNATE
+	bool "Alternate Ethernet I/O pins"
+endchoice
+
+choice PIC32MX_ETH_MODE
+	prompt "Ethernet PHY interface (FMIIEN)"
+	default PIC32MX_ETH_RMII
+	help
+	  Select MII or RMII mode for the Ethernet MAC (DEVCFG3.FMIIEN).
+
+config PIC32MX_ETH_RMII
+	bool "RMII"
+
+config PIC32MX_ETH_MII
+	bool "MII"
+endchoice
+
+config PIC32MX_OSC_FNOSC
+	int "Default oscillator selection (FNOSC)"
+	default 3
+	range 0 7
+	help
+	  DEVCFG1.FNOSC<2:0>. 3 selects the Primary Oscillator with PLL.
+
+config PIC32MX_OSC_POSCMOD
+	int "Primary oscillator mode (POSCMOD)"
+	default 2
+	range 0 3
+	help
+	  DEVCFG1.POSCMOD<1:0>. 2 selects HS mode.
+
+config PIC32MX_OSC_FPLLIDIV
+	int "PLL input divider (FPLLIDIV)"
+	default 1
+	range 0 7
+	help
+	  DEVCFG2.FPLLIDIV<2:0>: 1 = divide by 2.
+
+config PIC32MX_OSC_FPLLODIV
+	int "PLL output divider (FPLLODIV)"
+	default 0
+	range 0 7
+	help
+	  DEVCFG2.FPLLODIV<2:0>: 0 = divide by 1.
+
+config PIC32MX_OSC_FPBDIV
+	int "Peripheral bus clock divisor (FPBDIV)"
+	default 2
+	range 0 3
+	help
+	  DEVCFG1.FPBDIV<1:0>: 2 = SYSCLK / 4.
+
+config PIC32MX_DEBUG_DISABLED
+	bool "Disable background debugger (DEBUG=3)"
+	default y
+	help
+	  DEVCFG0.DEBUG<1:0>: disable the background debugger to free the
+	  PGECx/PGEDx pins for general-purpose I/O.
+
+config PIC32MX_DEVCFG_ALLOW_LOCK_BITS
+	bool "Allow irreversible DEVCFG lock bits"
+	default n
+	help
+	  Permit DEVCFG0.CP=0 (code protect), BWP=0 (boot flash write protect)
+	  and PWP!=0xFF (program flash write protect). These bits block
+	  reprogramming or readback and usually require a full chip erase to
+	  undo. The build refuses such settings unless this is enabled.
+
+config PIC32MX_DEVCFG_RAW
+	bool "Override DEVCFG words with raw hex values"
+	default n
+	help
+	  Use literal 32-bit configuration words instead of generating them
+	  from the options above. Intended for exotic bits such as code
+	  protection or custom watchdog settings.
+
+if PIC32MX_DEVCFG_RAW
+
+config PIC32MX_DEVCFG0
+	hex "DEVCFG0 at 0x1FC02FFC"
+	default 0x7FFFFFFF
+
+config PIC32MX_DEVCFG1
+	hex "DEVCFG1 at 0x1FC02FF8"
+	default 0xFF7FEEDB
+
+config PIC32MX_DEVCFG2
+	hex "DEVCFG2 at 0x1FC02FF4"
+	default 0xFFF879D9
+
+config PIC32MX_DEVCFG3
+	hex "DEVCFG3 at 0x1FC02FF0"
+	default 0x3CFFFFFF
+
+endif # PIC32MX_DEVCFG_RAW
+endif # PIC32MX_OWN_BOOTLOADER
+
 config PIC32MX_USB_CDC_CONSOLE
 	bool "PIC32MX USB CDC ACM printk console (J5)"
 	depends on SOC_PIC32MX795F512L
