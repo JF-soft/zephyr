@@ -76,6 +76,7 @@ GTEXT(z_thread_mark_switched_out)
 GTEXT(__isr_vec)
 #ifdef CONFIG_MIPS_PIC32MX_EIC
 GTEXT(z_mips_enter_irq_vec)
+	.comm z_mips_irq_nested, 4, 4
 #endif
 
 SECTION_FUNC(exception.entry, __isr_vec)
@@ -210,6 +211,16 @@ is_interrupt:
 	 * Save current thread stack pointer and switch
 	 * stack pointer to interrupt stack.
 	 */
+#ifdef CONFIG_MIPS_PIC32MX_EIC
+	/* An EIC IRQ with higher RIPL can preempt an active ISR. Nested
+	 * interrupts already run on the IRQ stack and must not reload sp or
+	 * reschedule: their ESF sits on top of the outer ISR's frame. */
+	la k0, z_mips_irq_nested
+	lw t0, 0(k0)
+	bnez t0, nested_interrupt
+	addiu t0, t0, 1
+	sw t0, 0(k0)
+#endif
 
 	/* Save thread stack pointer to temp register k0 */
 	move k0, sp
@@ -224,6 +235,9 @@ is_interrupt:
 	addi sp, sp, -16
 	OP_STOREREG k0, 0(sp)
 
+#ifdef CONFIG_MIPS_PIC32MX_EIC
+nested_interrupt:
+#endif
 on_irq_stack:
 	/*
 	 * Enter C interrupt handling code. Value of ipending will be the
@@ -231,6 +245,11 @@ on_irq_stack:
 	 */
 #ifdef CONFIG_MIPS_PIC32MX_EIC
 	jal z_mips_enter_irq_vec
+	la k0, z_mips_irq_nested
+	lw t0, 0(k0)
+	addiu t0, t0, -1
+	sw t0, 0(k0)
+	bnez t0, no_reschedule
 #else
 	jal z_mips_enter_irq
 #endif
