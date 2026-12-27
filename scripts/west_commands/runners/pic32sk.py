@@ -85,6 +85,14 @@ class Pic32SkBinaryRunner(ZephyrBinaryRunner):
         if self.cfg.hex_file is None:
             raise RuntimeError('CONFIG_BUILD_OUTPUT_HEX=y is required for pic32sk')
         with tempfile.TemporaryDirectory() as td:
+            boot_hex = os.path.join(os.path.dirname(self.cfg.hex_file),
+                                    'zephyr_boot.hex')
+            if os.path.exists(boot_hex):
+                self.logger.info(f'flashing boot image {boot_hex} via {self.pic32prog}')
+                env = os.environ.copy()
+                env['PIC32PROG_ERASE_BFM'] = '1'
+                self.check_call([self.pic32prog, boot_hex], env=env)
+
             phys_hex = os.path.join(td, 'zephyr_phys.hex')
             make_physical_hex(self.cfg.hex_file, phys_hex)
             self.logger.info(f'flashing {self.cfg.hex_file} via {self.pic32prog}')
