@@ -25,7 +25,7 @@ if(CONFIG_PIC32MX_USB_CDC_CONSOLE)
 
   # M-Stack (Apache-2.0, vendored in mstack/) expects the XC32 compiler
   # environment; force-include our minimal xc.h shim as XC32 does.
-  zephyr_compile_definitions(__PIC32MX__ __32MX795F512L__ __XC32__=1)
+  zephyr_compile_definitions(__PIC32MX__ __32MX795F512L__ __XC32__=1 __ZEPHYR__)
 
   zephyr_include_directories(
     .

@@ -1,7 +1,7 @@
 /*
  * USB CDC-ACM configuration for M-Stack on PIC32MX795F512L.
  * Based on signal11/m-stack apps/cdc_acm/usb_config.h (Apache-2.0).
- * Polling mode: called from the Zephyr idle thread, no USB IRQ.
+ * Interrupt mode: Zephyr connects the USB EIC vector to usb_service().
  */
 
 #ifndef ZEPHYR_PIC32MX_MSTACK_USB_CONFIG_H_
@@ -20,8 +20,8 @@
 /* PIC32MX supports full ping-pong on all endpoints only. */
 #define PPB_MODE PPB_ALL
 
-/* Polling operation: usb_service() is called from the idle thread. */
-/* #define USB_USE_INTERRUPTS */
+/* Interrupt-driven operation: Zephyr's EIC ISR calls usb_service(). */
+#define USB_USE_INTERRUPTS
 
 #define USB_DEVICE_DESCRIPTOR this_device_descriptor
 #define USB_CONFIG_DESCRIPTOR_MAP usb_application_config_descs

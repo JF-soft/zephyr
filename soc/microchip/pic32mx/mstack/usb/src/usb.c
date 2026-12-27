@@ -1719,7 +1719,7 @@ void _ISR __attribute((auto_psv)) _USB1Interrupt()
 	usb_service();
 }
 
-#elif __XC32__
+#elif defined(__XC32__) && !defined(__ZEPHYR__)
 
 /* No parameter for interrupt() means to use IPL=RIPL and to detect whether
    to use shadow registers or not. This is the safest option, but if a user
@@ -1729,6 +1729,9 @@ void __attribute__((vector(_USB_1_VECTOR), interrupt(), nomips16)) _USB1Interrup
 {
 	usb_service();
 }
+
+#elif defined(__ZEPHYR__)
+	/* Zephyr connects the USB EIC vector in usb_cdc_console.c. */
 
 #elif __C18
 #elif __XC8
