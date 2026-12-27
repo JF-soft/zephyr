@@ -14,6 +14,7 @@
 #include <zephyr/kernel.h>
 #include <zephyr/net/ethernet.h>
 #include <zephyr/net/mii.h>
+#include <zephyr/net/phy.h>
 #include <zephyr/sys/util.h>
 
 #define LOG_MODULE_NAME eth_pic32mx
@@ -64,6 +65,8 @@ LOG_MODULE_REGISTER(LOG_MODULE_NAME);
 #define EMAC1CFG1_RXENABLE  BIT(0)
 
 #define EMAC1CFG2_OFF 0x210
+#define EMAC1CFG2_CLR 0x214
+#define EMAC1CFG2_SET 0x218
 #define EMAC1CFG2_PADENABLE BIT(11)
 #define EMAC1CFG2_CRCENABLE BIT(10)
 #define EMAC1CFG2_FULLDPLX  BIT(1)
@@ -254,7 +257,36 @@ static void eth_pic32mx_iface_init(struct net_if *iface)
 	net_if_set_link_addr(iface, data->mac_addr, sizeof(data->mac_addr),
 			     NET_LINK_ETHERNET);
 	ethernet_init(iface);
-	net_eth_carrier_on(iface);
+	net_if_carrier_off(iface);
+}
+
+static void eth_pic32mx_phy_link_cb(const struct device *pdev,
+				    struct phy_link_state *state,
+				    void *user_data)
+{
+	const struct device *dev = user_data;
+	struct eth_pic32mx_data *data = dev->data;
+
+	ARG_UNUSED(pdev);
+
+	if (data->iface == NULL) {
+		return;
+	}
+	net_eth_carrier_set(data->iface, state->is_up);
+	if (state->is_up) {
+		if (PHY_LINK_IS_SPEED_100M(state->speed)) {
+			*eth_reg(dev, EMAC1SUPP_SET) = EMAC1SUPP_SPEEDRMII;
+		} else {
+			*eth_reg(dev, EMAC1SUPP_CLR) = EMAC1SUPP_SPEEDRMII;
+		}
+		if (PHY_LINK_IS_FULL_DUPLEX(state->speed)) {
+			*eth_reg(dev, EMAC1CFG2_SET) = EMAC1CFG2_FULLDPLX;
+			*eth_reg(dev, EMAC1IPGT_OFF) = 0x15;
+		} else {
+			*eth_reg(dev, EMAC1CFG2_CLR) = EMAC1CFG2_FULLDPLX;
+			*eth_reg(dev, EMAC1IPGT_OFF) = 0x12;
+		}
+	}
 }
 
 static enum ethernet_hw_caps eth_pic32mx_caps(const struct device *dev,
@@ -310,6 +342,7 @@ static DEVICE_API(ethernet, eth_pic32mx_api) = {
 
 static int eth_pic32mx_init(const struct device *dev)
 {
+	const struct eth_pic32mx_config *cfg = dev->config;
 	struct eth_pic32mx_data *data = dev->data;
 	uint32_t timeout;
 
@@ -387,6 +420,12 @@ static int eth_pic32mx_init(const struct device *dev)
 	*eth_reg(dev, ETHIEN_SET) = ETHIEN_TXDONEIE | ETHIEN_PKTPENDIE;
 	IEC1SET = ETH_IRQ_BIT;
 	*eth_reg(dev, ETHCON1_SET) = ETHCON1_ON | ETHCON1_RXEN;
+
+	if (device_is_ready(cfg->phy)) {
+		phy_link_callback_set(cfg->phy, eth_pic32mx_phy_link_cb, (void *)dev);
+	} else {
+		LOG_ERR("PHY device not ready");
+	}
 
 	LOG_INF("PIC32MX Ethernet MAC ready (MAC %02x:%02x:%02x:%02x:%02x:%02x)",
 		data->mac_addr[0], data->mac_addr[1], data->mac_addr[2],
