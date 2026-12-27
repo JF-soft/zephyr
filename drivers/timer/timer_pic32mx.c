@@ -22,10 +22,10 @@
 #define PIC32MX_TIMER1_IRQ 4
 #define T1IF               BIT(4)
 
-/* DEVCFG1.FPBDIV = 2 => PBCLK = SYSCLK / 2 (40 MHz at 80 MHz SYSCLK). */
 /* Both PBCLK and the M4K CP0 Count run at SYSCLK/2 (40 MHz at 80 MHz SYSCLK;
- * see getting-started/core.h: FCP0 = FCPU / 2). */
-#define PBCLK_FREQ      (CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC / 2)
+ * see getting-started/core.h: FCP0 = FCPU / 2), which is the frequency
+ * declared by CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC. */
+#define PBCLK_FREQ      CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC
 #define CP0_CYC_PER_TICK (PBCLK_FREQ / CONFIG_SYS_CLOCK_TICKS_PER_SEC)
 #define PB_CYC_PER_TICK (PBCLK_FREQ / CONFIG_SYS_CLOCK_TICKS_PER_SEC)
 
