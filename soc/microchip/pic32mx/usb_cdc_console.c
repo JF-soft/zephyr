@@ -12,6 +12,7 @@
 #include <zephyr/irq.h>
 #include <zephyr/sys/printk-hooks.h>
 
+#include <pic32mx_regs.h>
 #include "usb.h"
 #include "usb_ch9.h"
 #include "usb_cdc.h"
@@ -20,11 +21,6 @@
 #define CDC_EP        2 /* CDC ACM bulk IN/OUT data endpoint */
 
 #define USB_VEC       45
-#define USBIF         BIT(25) /* IFS1<25> / IEC1<25> */
-#define IFS1CLR       (*(volatile uint32_t *)0xBF881044)
-#define IEC1SET       (*(volatile uint32_t *)0xBF881068)
-#define IPC11CLR      (*(volatile uint32_t *)0xBF881144)
-#define IPC11SET      (*(volatile uint32_t *)0xBF881148)
 
 static uint8_t cdc_ring[CDC_RING_SIZE];
 static uint16_t cdc_head;
@@ -99,7 +95,7 @@ static void usb_isr(const void *arg)
 	ARG_UNUSED(arg);
 
 	usb_service();		/* clears the source in U1IR */
-	IFS1CLR = USBIF;	/* then clear the peripheral interrupt */
+	PIC32MX_REG(PIC32MX_IFS1CLR) = PIC32MX_USB_IF;
 	cdc_flush();		/* chain the next IN packet */
 }
 
@@ -128,11 +124,11 @@ static int pic32mx_cdc_console_init(void)
 {
 	IRQ_CONNECT(USB_VEC, 0, usb_isr, NULL, 0);
 
-	IPC11CLR = 0x1F00;
-	IPC11SET = 2 << 10;	/* USBIP = 2 */
-	IFS1CLR = USBIF;
+	PIC32MX_REG(PIC32MX_IPC11CLR) = PIC32MX_USB_IP_MASK;
+	PIC32MX_REG(PIC32MX_IPC11SET) = 2U << PIC32MX_USB_IP_SHIFT;
+	PIC32MX_REG(PIC32MX_IFS1CLR) = PIC32MX_USB_IF;
 	usb_init();		/* enables IEC1.USBIE with USB_USE_INTERRUPTS */
-	IEC1SET = USBIF;
+	PIC32MX_REG(PIC32MX_IEC1SET) = PIC32MX_USB_IF;
 	__printk_hook_install(pic32mx_cdc_putchar);
 	return 0;
 }
