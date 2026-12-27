@@ -3,7 +3,8 @@
 
 config MDIO_PIC32MX
 	bool "PIC32MX MIIM (MDIO) controller"
-	depends on SOC_FAMILY_MICROCHIP_PIC32MX
+	default y
+	depends on DT_HAS_MICROCHIP_PIC32MX_MDIO_ENABLED
 	help
 	  Enable the MDIO bus controller built into the PIC32MX Ethernet MAC
 	  (EMAC1M* registers, DS61155 section 35.4.6).
