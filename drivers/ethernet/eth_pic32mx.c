@@ -98,26 +98,30 @@ static void eth_pic32mx_isr(const void *arg)
 	PIC32MX_REG(PIC32MX_IFS1CLR) = PIC32MX_ETH_IF;
 }
 
+static void eth_pic32mx_rx_return(struct eth_pic32mx_data *data,
+				  const struct device *dev)
+{
+	struct eth_desc *desc = &data->rx_desc[data->rx_idx];
+
+	/* Return descriptor and buffer to the RX DMA, then decrement BUFCNT
+	 * once per descriptor (DS60001156K, ETHSTAT.BUFCNT).
+	 */
+	compiler_barrier();
+	desc->next = phys_addr(&data->rx_desc[(data->rx_idx + 1U) % RX_DESC_COUNT]);
+	desc->control = ED_NPV | ED_EOWN;
+	*eth_reg(dev, ETHCON1_SET) = ETHCON1_BUFCDEC;
+	data->rx_idx = (data->rx_idx + 1U) % RX_DESC_COUNT;
+}
+
 static void eth_pic32mx_rx_work(struct k_work *work)
 {
 	struct eth_pic32mx_data *data = CONTAINER_OF(work, struct eth_pic32mx_data, rx_work);
 	const struct device *dev = DEVICE_DT_INST_GET(0);
 
-	/* PIC32MX-FIX-3: every error path below breaks out WITHOUT returning
-	 * the descriptor, without ETHCON1_BUFCDEC and without advancing
-	 * rx_idx. BUFCNT (incremented by hardware per descriptor, decremented
-	 * by software via BUFCDEC) then saturates at 0xFF and PKTPEND stays
-	 * asserted while BUFCNT != 0; re-enabling PKTPENDIE at the end of
-	 * this work causes an immediate interrupt storm and RX stops.
-	 * For each error: discard, return the descriptor (EOWN), BUFCDEC once
-	 * PER DESCRIPTOR (after EOWN, so RXDMA can refetch), advance rx_idx
-	 * and continue. For frames split over descriptors, keep discarding
-	 * until EOP, returning/decrementing each descriptor; note that with
-	 * RXBUFSZ=EMAC1MAXF=1536 this is defensive rather than the common
-	 * path. Use LOG_WRN_RATELIMIT instead of LOG_ERR for these drops.
-	 * See docs/pic32mx-fixes-review.md in the workspace root.
+	/* Bound the work item so a sustained flood cannot starve the system.
+	 * PKTPEND is a level bit and re-triggers the ISR while BUFCNT != 0.
 	 */
-	for (;;) {
+	for (unsigned int processed = 0; processed < 4U * RX_DESC_COUNT; processed++) {
 		struct eth_desc *desc = &data->rx_desc[data->rx_idx];
 		uint32_t ctrl = desc->control;
 		uint16_t len;
@@ -127,39 +131,37 @@ static void eth_pic32mx_rx_work(struct k_work *work)
 		if ((ctrl & ED_EOWN) != 0U) {
 			break;
 		}
-		/* PIC32MX-FIX-3: also the entry point for SOP/EOP-split
-		 * frames; discard up to EOP, do not break the loop.
+		/* Includes frames split across descriptors (no SOP+EOP):
+		 * discard through EOP, returning each descriptor.
 		 */
 		if ((ctrl & (ED_SOP | ED_EOP)) != (ED_SOP | ED_EOP) ||
 		    (desc->status2 & BIT(23)) == 0U) {
-			LOG_ERR("RX descriptor error ctrl=%08x rsv=%08x",
-				ctrl, desc->status2);
-			break;
+			LOG_WRN_RATELIMIT("RX descriptor error ctrl=%08x rsv=%08x",
+					  ctrl, desc->status2);
+			eth_pic32mx_rx_return(data, dev);
+			continue;
 		}
 		/* DS61155A §35.4.1.7: the 4-byte FCS is stored in the RX buffer. */
 		len = (uint16_t)((ctrl & ED_BYTE_COUNT) >> 16);
-		/* PIC32MX-FIX-3: discard-and-continue, rate-limited log. */
 		if (len < 4U || len > RX_BUF_SIZE) {
-			LOG_ERR("Invalid RX length %u", len);
-			break;
+			LOG_WRN_RATELIMIT("Invalid RX length %u", len);
+			eth_pic32mx_rx_return(data, dev);
+			continue;
 		}
 		len -= 4U;
 
 		pkt = net_pkt_alloc_with_buffer(data->iface, len, AF_UNSPEC, 0, K_NO_WAIT);
-		/* PIC32MX-FIX-3: net_pkt exhaustion is the acceptance-case
-		 * failure (few buffers + ping -f/zperf); must not strand the
-		 * descriptor or the shell will stop responding.
-		 */
 		if (pkt == NULL) {
-			LOG_ERR("No RX packet buffer");
-			break;
+			LOG_WRN_RATELIMIT("No RX packet buffer");
+			eth_pic32mx_rx_return(data, dev);
+			continue;
 		}
 		ret = net_pkt_write(pkt, kva1(desc->address), len);
-		/* PIC32MX-FIX-3: unref, discard descriptor, continue. */
 		if (ret < 0) {
-			LOG_ERR("RX copy failed (%d)", ret);
+			LOG_WRN_RATELIMIT("RX copy failed (%d)", ret);
 			net_pkt_unref(pkt);
-			break;
+			eth_pic32mx_rx_return(data, dev);
+			continue;
 		}
 		net_pkt_set_iface(pkt, data->iface);
 		ret = net_recv_data(data->iface, pkt);
@@ -167,25 +169,9 @@ static void eth_pic32mx_rx_work(struct k_work *work)
 			net_pkt_unref(pkt);
 		}
 
-		/* PIC32MX-FIX-4: compiler_barrier() before writing EOWN
-		 * (descriptor handover to RX DMA). compiler_barrier() is
-		 * sufficient here: PIC32MX795F512L has no data cache and KSEG0
-		 * cacheability stays disabled.
-		 */
-		/* PIC32MX-FIX-3: do this for error paths too, one BUFCDEC per
-		 * descriptor, always AFTER EOWN.
-		 */
-		/* Return descriptor and buffer to the RX DMA. */
-		desc->next = phys_addr(&data->rx_desc[(data->rx_idx + 1U) % RX_DESC_COUNT]);
-		desc->control = ED_NPV | ED_EOWN;
-		*eth_reg(dev, ETHCON1_SET) = ETHCON1_BUFCDEC;
-		data->rx_idx = (data->rx_idx + 1U) % RX_DESC_COUNT;
+		eth_pic32mx_rx_return(data, dev);
 	}
 
-	/* PIC32MX-FIX-3: PKTPEND is a level status bit (BUFCNT != 0), not a
-	 * clearable flag: only a correct discard+return+BUFCDEC loop makes
-	 * re-enabling PKTPENDIE here safe.
-	 */
 	*eth_reg(dev, ETHIEN_SET) = ETHIEN_PKTPENDIE;
 	PIC32MX_REG(PIC32MX_IFS1CLR) = PIC32MX_ETH_IF;
 }
