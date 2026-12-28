@@ -82,11 +82,6 @@ config PIC32MX_OSC_FPBDIV
 	range 0 3
 	help
 	  DEVCFG1.FPBDIV<1:0>: 2 = SYSCLK / 4.
-# PIC32MX-FIX-2: this help and the divider encoding are correct (2=/4,
-# 20 MHz PBCLK at 80 MHz SYSCLK). Only the comment in
-# drivers/timer/timer_pic32mx.c is stale. Do not hardcode PR1 from this
-# symbol: builds that keep the vendor boot flash can have another PBDIV,
-# so the timer must read OSCCON.PBDIV at init instead.
 
 config PIC32MX_DEBUG_DISABLED
 	bool "Disable background debugger (DEBUG=3)"

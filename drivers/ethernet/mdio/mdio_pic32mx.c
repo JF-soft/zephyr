@@ -111,11 +111,6 @@ static int mdio_pic32mx_init(const struct device *dev)
 	PIC32MX_REG(PIC32MX_EMAC1MCFG_SET) = EMAC1MCFG_RESETMGMT;
 	PIC32MX_REG(PIC32MX_EMAC1MCFG_CLR) = EMAC1MCFG_RESETMGMT;
 	PIC32MX_REG(PIC32MX_EMAC1MCMD) = 0;
-	/* PIC32MX-FIX-2: checked, no change needed. CLKSEL<5:2>=1000 selects
-	 * SYSCLK/40 = 2 MHz (DS60001156K Table 25-7); the MIIM clock does not
-	 * depend on PBCLK, and neither does USB (UPLL/SYSCLK directly). Do not
-	 * "fix" these when correcting the FPBDIV/PBCLK comments.
-	 */
 	PIC32MX_REG(PIC32MX_EMAC1MCFG) = EMAC1MCFG_CLKSEL_DIV40;
 
 	return 0;
