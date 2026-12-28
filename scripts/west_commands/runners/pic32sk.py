@@ -76,6 +76,9 @@ class Pic32SkBinaryRunner(ZephyrBinaryRunner):
                             help='path to pic32prog (SKDE-enabled build)')
         parser.add_argument('--ejtagproxy', default=os.environ.get('EJTAGPROXY', 'ejtagproxy'),
                             help='path to ejtagproxy (SKDE-enabled build)')
+        # PIC32MX-FIX-1: add an explicit '--erase-boot' store_true option here
+        # and keep it on the runner (do_create -> __init__ -> self.erase_boot).
+        # Boot flash/DEVCFG may only be programmed with that option.
 
     def do_run(self, command, **kwargs):
         if command == 'debugserver':
@@ -87,6 +90,13 @@ class Pic32SkBinaryRunner(ZephyrBinaryRunner):
         with tempfile.TemporaryDirectory() as td:
             boot_hex = os.path.join(os.path.dirname(self.cfg.hex_file),
                                     'zephyr_boot.hex')
+            # PIC32MX-FIX-1: this block currently erases the boot flash
+            # unconditionally whenever zephyr_boot.hex exists. Gate it on
+            # self.erase_boot (--erase-boot); otherwise log that the boot
+            # image is ignored and continue with the application hex only.
+            # Also drop PIC32PROG_ERASE_BFM from the inherited environment
+            # (env.pop) so an exported variable cannot trigger the erase.
+            # Acceptance: mock check_call with and without --erase-boot.
             if os.path.exists(boot_hex):
                 self.logger.info(f'flashing boot image {boot_hex} via {self.pic32prog}')
                 env = os.environ.copy()

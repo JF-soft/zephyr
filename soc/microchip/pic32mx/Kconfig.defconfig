@@ -3,6 +3,8 @@
 
 if SOC_FAMILY_MICROCHIP_PIC32MX
 
+# PIC32MX-FIX-2: this 40 MHz describes CP0 Count, NOT PBCLK (which is
+# 20 MHz with FPBDIV=2). Keep it; only PR1 needs recomputing from OSCCON.
 # CP0 Count (the system clock cycle source) runs at SYSCLK/2 = 40 MHz
 # with the 80 MHz SYSCLK configured by DEVCFG1 on this board.
 config SYS_CLOCK_HW_CYCLES_PER_SEC

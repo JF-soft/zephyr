@@ -36,6 +36,8 @@ DEVCFG_FIELDS = (
     (1, "FWDTEN", 23, 1, "Watchdog timer enable"),
     (1, "WDTPS", 17, 5, "Watchdog postscaler"),
     (1, "FCKSM", 14, 2, "Clock switching and monitor"),
+    # PIC32MX-FIX-2: checked, no change needed. The encoding (3=/8,
+    # 2=/4) and the "20 MHz PBCLK" comment in SOC_DEFAULTS are correct.
     (1, "FPBDIV", 12, 2, "Peripheral bus clock divider: 3=/8"),
     (1, "OSCIOFNC", 10, 1, "CLKO output: 1=disabled"),
     (1, "POSCMOD", 8, 2, "Primary oscillator: 2=HS"),

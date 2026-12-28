@@ -82,6 +82,11 @@ config PIC32MX_OSC_FPBDIV
 	range 0 3
 	help
 	  DEVCFG1.FPBDIV<1:0>: 2 = SYSCLK / 4.
+# PIC32MX-FIX-2: this help and the divider encoding are correct (2=/4,
+# 20 MHz PBCLK at 80 MHz SYSCLK). Only the comment in
+# drivers/timer/timer_pic32mx.c is stale. Do not hardcode PR1 from this
+# symbol: builds that keep the vendor boot flash can have another PBDIV,
+# so the timer must read OSCCON.PBDIV at init instead.
 
 config PIC32MX_DEBUG_DISABLED
 	bool "Disable background debugger (DEBUG=3)"
@@ -134,5 +139,9 @@ config PIC32MX_USB_CDC_CONSOLE
 	help
 	  Route printk() to the USB OTG device port (J5 on DM320004) as a
 	  CDC ACM serial console, using the vendored M-Stack (Apache-2.0)
+# PIC32MX-FIX-7: the two help lines below are stale ("in polling mode from
+# the idle thread"). usb_cdc_console.c drives usb_service() from the EIC
+# IRQ vector 45 and usb_config.h defines USB_USE_INTERRUPTS; describe the
+# console as interrupt driven. Help text only, no functional change.
 	  in polling mode from the idle thread. Requires DEVCFG2 with the
 	  USB PLL enabled (0xFFF879D9).

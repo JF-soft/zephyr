@@ -22,6 +22,16 @@
 #define PIC32MX_TIMER1_IRQ 4
 #define T1IF               BIT(4)
 
+/* PIC32MX-FIX-2: this comment is wrong about PBCLK. With
+ * DEVCFG1.FPBDIV=2, PBCLK = SYSCLK/4 = 20 MHz; only the M4K CP0 Count
+ * runs at SYSCLK/2 = 40 MHz, independently of PBDIV (DS61113C 2.2.3,
+ * DS61112F 6.3.2). Do NOT derive CP0_CYC_PER_TICK from PBCLK: the tick
+ * announce uses cp0_count() and would then run at half speed.
+ * Read OSCCON (0xBF80F000, PBDIV<20:19>, divisor = 1 << PBDIV) at init
+ * and compute PR1 = (SYSCLK/2 / divisor) / CONFIG_SYS_CLOCK_TICKS_PER_SEC
+ * - 1, so any boot flash configuration works. See
+ * docs/pic32mx-fixes-review.md in the workspace root.
+ */
 /* Both PBCLK and the M4K CP0 Count run at SYSCLK/2 (40 MHz at 80 MHz SYSCLK;
  * see getting-started/core.h: FCP0 = FCPU / 2), which is the frequency
  * declared by CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC. */
@@ -76,6 +86,15 @@ static int sys_clock_driver_init(void)
 	/* Same sequence as getting-started/main.c:init_timer1(). */
 	T1CON = 0;
 	TMR1 = 0;
+	/* PIC32MX-FIX-2: PB_CYC_PER_TICK assumes PBCLK = 40 MHz; Timer1 is
+	 * clocked by PBCLK (T1CON=0: TCS=0, 1:1), so at 20 MHz this yields
+	 * 50 Hz interrupts for 100 Hz ticks. sys_clock_announce() still uses
+	 * CP0 Count (40 MHz), so there is no cumulative drift, only 2x worse
+	 * tick granularity. Replace with a PR1 computed from OSCCON.PBDIV at
+	 * init. Acceptance note: k_sleep(K_SECONDS(60)) +/-1 % passes even
+	 * unfixed; measure the Timer1 interrupt rate or a short sleep, and
+	 * report the OSCCON value read.
+	 */
 	PR1 = PB_CYC_PER_TICK - 1;
 	IPC1SET = 0x8;        /* T1IP = 2 */
 	IFS0CLR = T1IF;

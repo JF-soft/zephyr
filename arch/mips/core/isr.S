@@ -85,6 +85,11 @@ SECTION_FUNC(exception.entry, __isr_vec)
 
 SECTION_FUNC(exception.other, _mips_interrupt)
 #ifdef CONFIG_MIPS_PIC32MX_EIC
+	/* PIC32MX-FIX-5: stale comment. soc.c has no EIC dispatcher; all 64
+	 * vectors in soc/microchip/pic32mx/vector.S jump to __isr_vec, so
+	 * EIC interrupts DO reach _mips_interrupt. The EXL masking here is
+	 * real (EIC exceptions do not set EXL), but the "only syscalls and
+	 * faults" claim is not. Fix the comment while touching this file. */
 	/* Only syscalls and faults reach _mips_interrupt (EIC interrupts go
 	 * through pic32mx_eic_dispatch in soc.c, compiled with GCC's
 	 * __attribute__((interrupt))). EIC does not set Status.EXL on general
@@ -215,6 +220,21 @@ is_interrupt:
 	/* An EIC IRQ with higher RIPL can preempt an active ISR. Nested
 	 * interrupts already run on the IRQ stack and must not reload sp or
 	 * reschedule: their ESF sits on top of the outer ISR's frame. */
+	/* PIC32MX-FIX-5: this is not a missing increment on the nested path,
+	 * but a "chain depth" marker: the outer IRQ increments to 1 and the
+	 * nested return below decrements 1 -> 0, falling into
+	 * on_thread_stack, which restores the OUTER ESF and erets straight to
+	 * the thread, aborting the outer ISR's C handler mid-execution.
+	 * Fix: increment for EVERY level, storing before the bnez (branch on
+	 * the value read, store the incremented one), so nested returns see
+	 * a nonzero counter and take no_reschedule back to the outer handler.
+	 * Use t1/t2 for the address/value, never k0/k1: k0/k1 are not saved
+	 * in the ESF (DO_CALLER_SAVED above) and a nested IRQ clobbers them.
+	 * Also make the read-modify-write atomic (di; ehb before it, restore
+	 * Status/IPL afterwards): a higher-RIPL IRQ can preempt between lw
+	 * and sw here and see nested == 0, reloading sp from the IRQ stack
+	 * and corrupting the outer frame. Verify the disassembly, including
+	 * both delay slots. */
 	la k0, z_mips_irq_nested
 	lw t0, 0(k0)
 	bnez t0, nested_interrupt
@@ -226,6 +246,12 @@ is_interrupt:
 	move k0, sp
 
 	/* Switch to interrupt stack */
+	/* PIC32MX-FIX-5: k1 is expected to still hold _kernel at
+	 * on_thread_stack below (OP_LOADREG t2/t3, _kernel_offset_to_*(k1)),
+	 * but a nested ISR clobbers k1 in _mips_interrupt (and k1, and
+	 * no_reschedule's status restore). Reload _kernel into a saved
+	 * register (or into k1 after the C handler returns) as part of the
+	 * nesting fix, otherwise the reschedule check reads garbage. */
 	la k1, _kernel
 	OP_LOADREG sp, _kernel_offset_to_irq_stack(k1)
 
@@ -244,6 +270,12 @@ on_irq_stack:
 	 * function parameter since we put it in a0
 	 */
 #ifdef CONFIG_MIPS_PIC32MX_EIC
+	/* PIC32MX-FIX-5: di; ehb BEFORE this decrement, otherwise a nested
+	 * IRQ taken right after jal returns sees an outdated counter. With
+	 * per-level increments, a nested return goes N -> N-1 != 0, so
+	 * bnez takes no_reschedule and erets back into the outer C handler;
+	 * only the outer level reaches 0 and does on_thread_stack/reschedule.
+	 * Use t1/t2 instead of k0 for the counter address. */
 	jal z_mips_enter_irq_vec
 	la k0, z_mips_irq_nested
 	lw t0, 0(k0)
@@ -347,6 +379,10 @@ no_reschedule:
 	mtc0 k0, CP0_EPC
 #ifdef CONFIG_MIPS_PIC32MX_EIC
 	/* Match GCC's interrupt epilogue: di; ehb before restoring Status. */
+	/* PIC32MX-FIX-5: restoring Status from the current ESF before eret
+	 * is what returns a nested IRQ to the outer handler at the outer
+	 * IPL (Status.IPL = Cause.RIPL on entry). Keep it when adding the
+	 * new di; ehb before the counter decrement above. */
 	di
 	ehb
 #endif
