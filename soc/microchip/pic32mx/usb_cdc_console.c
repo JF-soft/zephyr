@@ -157,7 +157,7 @@ static int pic32mx_cdc_console_init(void)
 	PIC32MX_REG(PIC32MX_IEC1SET) = PIC32MX_USB_IF;
 	__printk_hook_install(pic32mx_cdc_putchar);
 #ifdef CONFIG_EXCEPTION_DUMP_HOOK
-	arch_exception_set_dump_hook(pic32mx_exception_dump_hook);
+	arch_exception_set_dump_hook(pic32mx_exception_dump_hook, NULL);
 #endif
 	return 0;
 }
