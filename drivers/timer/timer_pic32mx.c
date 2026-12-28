@@ -24,6 +24,8 @@
 #define T1IF               BIT(4)
 #define OSCCON_PBDIV_SHIFT 19
 #define OSCCON_PBDIV_MASK  (0x3U << OSCCON_PBDIV_SHIFT)
+#define T1CON_ON           BIT(15)
+#define T1CON_TCKPS_SHIFT  4
 
 /* The M4K CP0 Count increments every other SYSCLK cycle, independent of
  * PBDIV (DS61113C 2.2.3). PBCLK is SYSCLK / (1 << PBDIV<20:19>)
@@ -78,21 +80,28 @@ static int sys_clock_driver_init(void)
 	uint32_t pbdiv = (OSCCON & OSCCON_PBDIV_MASK) >> OSCCON_PBDIV_SHIFT;
 	uint32_t pbclk_freq = SYSCLK_FREQ / (1U << pbdiv);
 	uint32_t pb_cyc_per_tick = pbclk_freq / CONFIG_SYS_CLOCK_TICKS_PER_SEC;
+	uint32_t tckps;
+
+	/* PR1 is 16-bit; pick the smallest prescaler (1, 8, 64, 256) that
+	 * fits the tick period derived from the boot's DEVCFG1.PBDIV.
+	 */
+	for (tckps = 0U; tckps < 4U; tckps++) {
+		if ((pb_cyc_per_tick >> (3U * tckps)) <= 65536U) {
+			break;
+		}
+	}
 
 	IRQ_CONNECT(PIC32MX_TIMER1_IRQ, 0, timer1_isr, NULL, 0);
 
-	/* Same sequence as getting-started/main.c:init_timer1(), with PR1
-	 * derived from the PBCLK divisor baked into the boot's DEVCFG1.
-	 */
 	T1CON = 0;
 	TMR1 = 0;
-	PR1 = pb_cyc_per_tick - 1U;
+	PR1 = (pb_cyc_per_tick >> (3U * tckps)) - 1U;
 	IPC1SET = 0x8;        /* T1IP = 2 */
 	IFS0CLR = T1IF;
 	IEC0SET = T1IF;       /* T1IE */
 
 	last_cycle = cp0_count();
-	T1CON = 0x8000;       /* T1ON */
+	T1CON = T1CON_ON | (tckps << T1CON_TCKPS_SHIFT);
 	irq_enable(PIC32MX_TIMER1_IRQ);
 
 	return 0;
