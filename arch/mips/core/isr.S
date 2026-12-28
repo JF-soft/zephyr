@@ -85,15 +85,8 @@ SECTION_FUNC(exception.entry, __isr_vec)
 
 SECTION_FUNC(exception.other, _mips_interrupt)
 #ifdef CONFIG_MIPS_PIC32MX_EIC
-	/* PIC32MX-FIX-5: stale comment. soc.c has no EIC dispatcher; all 64
-	 * vectors in soc/microchip/pic32mx/vector.S jump to __isr_vec, so
-	 * EIC interrupts DO reach _mips_interrupt. The EXL masking here is
-	 * real (EIC exceptions do not set EXL), but the "only syscalls and
-	 * faults" claim is not. Fix the comment while touching this file. */
-	/* Only syscalls and faults reach _mips_interrupt (EIC interrupts go
-	 * through pic32mx_eic_dispatch in soc.c, compiled with GCC's
-	 * __attribute__((interrupt))). EIC does not set Status.EXL on general
-	 * exceptions, so mask interrupts with EXL until eret. */
+	/* EIC does not set Status.EXL on general exceptions, so mask
+	 * interrupts with EXL until the IPL is set below. */
 	mfc0 k0, CP0_STATUS
 	ori k0, k0, 0x2
 	mtc0 k0, CP0_STATUS
@@ -134,17 +127,19 @@ SECTION_FUNC(exception.other, _mips_interrupt)
 	/*
 	 * Check if exception is the result of an interrupt or not.
 	 */
-	li k0, CAUSE_EXP_MASK
-	and k1, k0, t1
-	srl k1, k1, CAUSE_EXP_SHIFT
+	/* Use caller-saved registers here: k0/k1 are not preserved across
+	 * nested EIC interrupts (they are not saved in the ESF). */
+	li t2, CAUSE_EXP_MASK
+	and t3, t2, t1
+	srl t3, t3, CAUSE_EXP_SHIFT
 
 	/* ExcCode == 8 (SYSCALL) ? */
-	li k0, 8
-	beq k0, k1, is_kernel_syscall
+	li t2, 8
+	beq t2, t3, is_kernel_syscall
 
 #ifdef CONFIG_MIPS_PIC32MX_EIC
 	/* ExcCode == 0 (INTERRUPT) ? if not, go to unhandled */
-	bnez k1, unhandled
+	bnez t3, unhandled
 
 	/* EIC: INTSTAT.VEC identifies the pending vector (1:1 with Zephyr IRQ). */
 	la t2, 0xbf881010
@@ -159,7 +154,7 @@ SECTION_FUNC(exception.other, _mips_interrupt)
 	srl a0, a0, CAUSE_IP_SHIFT
 
 	/* ExcCode == 0 (INTERRUPT) ? if not, go to unhandled */
-	bnez k1, unhandled
+	bnez t3, unhandled
 
 	/* cause IP_MASK != 0 ? */
 	bnez a0, is_interrupt
@@ -219,47 +214,34 @@ is_interrupt:
 #ifdef CONFIG_MIPS_PIC32MX_EIC
 	/* An EIC IRQ with higher RIPL can preempt an active ISR. Nested
 	 * interrupts already run on the IRQ stack and must not reload sp or
-	 * reschedule: their ESF sits on top of the outer ISR's frame. */
-	/* PIC32MX-FIX-5: this is not a missing increment on the nested path,
-	 * but a "chain depth" marker: the outer IRQ increments to 1 and the
-	 * nested return below decrements 1 -> 0, falling into
-	 * on_thread_stack, which restores the OUTER ESF and erets straight to
-	 * the thread, aborting the outer ISR's C handler mid-execution.
-	 * Fix: increment for EVERY level, storing before the bnez (branch on
-	 * the value read, store the incremented one), so nested returns see
-	 * a nonzero counter and take no_reschedule back to the outer handler.
-	 * Use t1/t2 for the address/value, never k0/k1: k0/k1 are not saved
-	 * in the ESF (DO_CALLER_SAVED above) and a nested IRQ clobbers them.
-	 * Also make the read-modify-write atomic (di; ehb before it, restore
-	 * Status/IPL afterwards): a higher-RIPL IRQ can preempt between lw
-	 * and sw here and see nested == 0, reloading sp from the IRQ stack
-	 * and corrupting the outer frame. Verify the disassembly, including
-	 * both delay slots. */
-	la k0, z_mips_irq_nested
-	lw t0, 0(k0)
+	 * reschedule: their ESF sits on top of the outer ISR's frame.
+	 * Update the nesting count atomically with di/ehb; Status.IPL still
+	 * holds Cause.RIPL, so ei/ehb only lets higher priorities preempt.
+	 * Use caller-saved registers: k0/k1 are not saved in the ESF. */
+	di
+	ehb
+	la t1, z_mips_irq_nested
+	lw t0, 0(t1)
+	addiu t2, t0, 1
+	sw t2, 0(t1)
+	ei
+	ehb
 	bnez t0, nested_interrupt
-	addiu t0, t0, 1
-	sw t0, 0(k0)
+	nop
 #endif
 
-	/* Save thread stack pointer to temp register k0 */
-	move k0, sp
+	/* Save thread stack pointer to temp register t1 */
+	move t1, sp
 
 	/* Switch to interrupt stack */
-	/* PIC32MX-FIX-5: k1 is expected to still hold _kernel at
-	 * on_thread_stack below (OP_LOADREG t2/t3, _kernel_offset_to_*(k1)),
-	 * but a nested ISR clobbers k1 in _mips_interrupt (and k1, and
-	 * no_reschedule's status restore). Reload _kernel into a saved
-	 * register (or into k1 after the C handler returns) as part of the
-	 * nesting fix, otherwise the reschedule check reads garbage. */
-	la k1, _kernel
-	OP_LOADREG sp, _kernel_offset_to_irq_stack(k1)
+	la t2, _kernel
+	OP_LOADREG sp, _kernel_offset_to_irq_stack(t2)
 
 	/*
 	 * Save thread stack pointer on interrupt stack
 	 */
 	addi sp, sp, -16
-	OP_STOREREG k0, 0(sp)
+	OP_STOREREG t1, 0(sp)
 
 #ifdef CONFIG_MIPS_PIC32MX_EIC
 nested_interrupt:
@@ -270,18 +252,18 @@ on_irq_stack:
 	 * function parameter since we put it in a0
 	 */
 #ifdef CONFIG_MIPS_PIC32MX_EIC
-	/* PIC32MX-FIX-5: di; ehb BEFORE this decrement, otherwise a nested
-	 * IRQ taken right after jal returns sees an outdated counter. With
-	 * per-level increments, a nested return goes N -> N-1 != 0, so
-	 * bnez takes no_reschedule and erets back into the outer C handler;
-	 * only the outer level reaches 0 and does on_thread_stack/reschedule.
-	 * Use t1/t2 instead of k0 for the counter address. */
 	jal z_mips_enter_irq_vec
-	la k0, z_mips_irq_nested
-	lw t0, 0(k0)
+	/* Mask interrupts before decrementing so a nested IRQ cannot slip
+	 * in between jal and the counter update. no_reschedule restores
+	 * Status from the current ESF before eret. */
+	di
+	ehb
+	la t1, z_mips_irq_nested
+	lw t0, 0(t1)
 	addiu t0, t0, -1
-	sw t0, 0(k0)
+	sw t0, 0(t1)
 	bnez t0, no_reschedule
+	nop
 #else
 	jal z_mips_enter_irq
 #endif
@@ -289,6 +271,9 @@ on_irq_stack:
 on_thread_stack:
 	/* Restore thread stack pointer */
 	OP_LOADREG sp, 0(sp)
+
+	/* Reload _kernel: a nested ISR may have clobbered k1. */
+	la k1, _kernel
 
 #ifdef CONFIG_PREEMPT_ENABLED
 	/*
@@ -379,10 +364,6 @@ no_reschedule:
 	mtc0 k0, CP0_EPC
 #ifdef CONFIG_MIPS_PIC32MX_EIC
 	/* Match GCC's interrupt epilogue: di; ehb before restoring Status. */
-	/* PIC32MX-FIX-5: restoring Status from the current ESF before eret
-	 * is what returns a nested IRQ to the outer handler at the outer
-	 * IPL (Status.IPL = Cause.RIPL on entry). Keep it when adding the
-	 * new di; ehb before the counter decrement above. */
 	di
 	ehb
 #endif
