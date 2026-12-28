@@ -16,6 +16,7 @@
 #include <zephyr/net/mii.h>
 #include <zephyr/net/phy.h>
 #include <zephyr/sys/util.h>
+#include <zephyr/toolchain.h>
 
 #include <pic32mx_regs.h>
 
@@ -46,9 +47,7 @@ struct eth_pic32mx_data {
 	struct net_if *iface;
 	uint8_t mac_addr[6];
 	struct k_work rx_work;
-	/* PIC32MX-FIX-4: add 'struct k_sem tx_sem;' here (init to 1/1 in
-	 * eth_pic32mx_init) to serialize the single TX descriptor.
-	 */
+	struct k_sem tx_sem;
 	struct eth_desc tx_desc __aligned(16);
 	uint8_t tx_buf[TX_BUF_SIZE] __aligned(16);
 	struct eth_desc rx_desc[RX_DESC_COUNT] __aligned(16);
@@ -80,16 +79,13 @@ static void eth_pic32mx_isr(const void *arg)
 	uint32_t irq;
 
 	irq = *eth_reg(dev, ETHIRQ_OFF);
-	/* PIC32MX-FIX-4: on ETHIRQ_TXDONE or ETHIRQ_TXABORT, give tx_sem so a
-	 * waiting send proceeds (and so a timeout is not the only recovery
-	 * path). TXABORT needs ETHIEN_TXABORTIE enabled in eth_pic32mx_init
-	 * and defined in pic32mx_regs.h (BIT(2)); the clear mask below
-	 * already includes ETHIRQ_TXABORT.
-	 */
 	/* ETHIRQ bits are persistent until explicitly cleared. */
 	*eth_reg(dev, ETHIRQ_CLR) = irq & (ETHIRQ_TXDONE | ETHIRQ_TXABORT |
 					  ETHIRQ_RXDONE | ETHIRQ_RXACT |
 					  ETHIRQ_RXBUFNA | ETHIRQ_RXOVFLW);
+	if ((irq & (ETHIRQ_TXDONE | ETHIRQ_TXABORT)) != 0U) {
+		k_sem_give(&data->tx_sem);
+	}
 	if ((irq & (ETHIRQ_RXDONE | ETHIRQ_PKTPEND | ETHIRQ_RXACT |
 		    ETHIRQ_RXBUFNA | ETHIRQ_RXOVFLW)) != 0U) {
 		*eth_reg(dev, ETHIEN_CLR) = ETHIEN_PKTPENDIE;
@@ -181,41 +177,41 @@ static int eth_pic32mx_send(const struct device *dev, struct net_pkt *pkt)
 	struct eth_pic32mx_data *data = dev->data;
 	struct net_buf *frag;
 	size_t len = 0;
+	int ret;
 
-	/* PIC32MX-FIX-4: replace -EBUSY with k_sem_take(&data->tx_sem,
-	 * K_MSEC(...)) and let the ISR give the semaphore on TXDONE/TXABORT.
-	 * A negative return from L2 send is dropped with a ratelimited
-	 * warning (subsys/net/ip/net_if.c:323-328, ethernet.c:1129-1133);
-	 * there is no retry, hence the "send" errors under zperf.
-	 */
-	if ((data->tx_desc.control & ED_EOWN) != 0U) {
-		return -EBUSY;
+	ret = k_sem_take(&data->tx_sem, K_MSEC(100));
+	if (ret < 0) {
+		return ret;
 	}
 
 	for (frag = pkt->frags; frag != NULL; frag = frag->frags) {
 		if (len + frag->len > TX_BUF_SIZE) {
-			return -EMSGSIZE;
+			ret = -EMSGSIZE;
+			goto out;
 		}
 		memcpy(&data->tx_buf[len], frag->data, frag->len);
 		len += frag->len;
 	}
 	if (len == 0U) {
-		return -EINVAL;
+		ret = -EINVAL;
+		goto out;
 	}
 
 	data->tx_desc.address = phys_addr(data->tx_buf);
 	data->tx_desc.status1 = 0;
 	data->tx_desc.status2 = 0;
 	data->tx_desc.next = phys_addr(&data->tx_desc);
-	/* PIC32MX-FIX-4: compiler_barrier() immediately before writing EOWN,
-	 * and another one before TXRTS below, so descriptor setup cannot be
-	 * reordered past the volatile MMIO store.
-	 */
 	/* Set EOWN last to avoid a race with the TX DMA. */
+	compiler_barrier();
 	data->tx_desc.control = ED_SOP | ED_EOP | ED_NPV |
 				((uint32_t)len << 16) | ED_EOWN;
+	compiler_barrier();
 	*eth_reg(dev, ETHCON1_SET) = ETHCON1_TXRTS;
 	return 0;
+
+out:
+	k_sem_give(&data->tx_sem);
+	return ret;
 }
 
 static void eth_pic32mx_phy_link_cb(const struct device *pdev,
@@ -329,6 +325,7 @@ static int eth_pic32mx_init(const struct device *dev)
 	uint32_t timeout;
 
 	k_work_init(&data->rx_work, eth_pic32mx_rx_work);
+	k_sem_init(&data->tx_sem, 1, 1);
 
 	PIC32MX_REG(PIC32MX_IEC1CLR) = PIC32MX_ETH_IF;
 	PIC32MX_REG(PIC32MX_IFS1CLR) = PIC32MX_ETH_IF;
@@ -400,12 +397,8 @@ static int eth_pic32mx_init(const struct device *dev)
 	PIC32MX_REG(PIC32MX_IPC12CLR) = PIC32MX_ETH_IP_MASK;
 	PIC32MX_REG(PIC32MX_IPC12SET) = 2U << PIC32MX_ETH_IP_SHIFT;
 	PIC32MX_REG(PIC32MX_IFS1CLR) = PIC32MX_ETH_IF;
-	/* PIC32MX-FIX-4: also set ETHIEN_TXABORTIE (BIT(2), to be added to
-	 * pic32mx_regs.h) so TX aborts release the semaphore; initialize
-	 * tx_sem with k_sem_init(&data->tx_sem, 1, 1) earlier in this
-	 * function.
-	 */
-	*eth_reg(dev, ETHIEN_SET) = ETHIEN_TXDONEIE | ETHIEN_PKTPENDIE;
+	*eth_reg(dev, ETHIEN_SET) = ETHIEN_TXDONEIE | ETHIEN_TXABORTIE |
+				    ETHIEN_PKTPENDIE;
 	PIC32MX_REG(PIC32MX_IEC1SET) = PIC32MX_ETH_IF;
 	*eth_reg(dev, ETHCON1_SET) = ETHCON1_ON | ETHCON1_RXEN;
 

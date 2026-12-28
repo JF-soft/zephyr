@@ -74,10 +74,7 @@
 #define ETHIEN_RXDONEIE       BIT(7)
 #define ETHIEN_PKTPENDIE      BIT(6)
 #define ETHIEN_TXDONEIE       BIT(3)
-/* PIC32MX-FIX-4: add '#define ETHIEN_TXABORTIE BIT(2)' and enable it in
- * eth_pic32mx_init; ETHIRQ_TXABORT already exists and is cleared by the
- * ISR, but without the enable bit TX aborts never wake a waiting sender.
- */
+#define ETHIEN_TXABORTIE      BIT(2)
 
 #define ETHIRQ_OFF            0x0D0U
 #define ETHIRQ_CLR            0x0D4U
