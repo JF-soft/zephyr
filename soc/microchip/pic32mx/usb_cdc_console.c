@@ -7,9 +7,13 @@
  * Requires DEVCFG2 with the USB PLL enabled (0xFFF879D9 on this board).
  */
 
+#include <stdarg.h>
+
+#include <zephyr/arch/exception.h>
 #include <zephyr/kernel.h>
 #include <zephyr/init.h>
 #include <zephyr/irq.h>
+#include <zephyr/sys/printk.h>
 #include <zephyr/sys/printk-hooks.h>
 
 #include <pic32mx_regs.h>
@@ -99,22 +103,34 @@ static void usb_isr(const void *arg)
 	cdc_flush();		/* chain the next IN packet */
 }
 
-/* PIC32MX-FIX-6: replace this single-pass helper with a bounded flush
- * loop used AFTER the fatal dump: repeat usb_service() + cdc_flush()
- * until cdc_tail == cdc_head and !usb_in_endpoint_busy(CDC_EP), with a
- * timeout (loop count or CP0 Count) so a missing host or halted endpoint
- * cannot hang forever; bail early on !usb_is_configured(). usb_service()
- * must be repeated because the IN endpoint only becomes free when the
- * host polls it. cdc_flush sends at most EP_2_IN_LEN = 64 bytes per
- * packet, while the ring is 1024 bytes and the dump is longer than one
- * packet. See fatal.c (PIC32MX-FIX-6) for where to hook it.
+/* Used by the fatal error handler where interrupts are locked. Drain the
+ * ring and the IN endpoint; usb_service() must be repeated because the
+ * endpoint only frees up once the host polls it. The bound keeps a
+ * missing host from hanging the fatal path forever.
  */
-/* Used by the fatal error path where interrupts are locked. */
 void pic32mx_usb_cdc_flush_polled(void)
 {
-	usb_service();
-	cdc_flush();
+	unsigned int retries = 100000U;
+
+	while (retries-- > 0U) {
+		usb_service();
+		cdc_flush();
+		if ((cdc_tail == cdc_head) && !usb_in_endpoint_busy(CDC_EP)) {
+			break;
+		}
+		if (!usb_is_configured() || usb_in_endpoint_halted(CDC_EP)) {
+			break;
+		}
+	}
 }
+
+#ifdef CONFIG_EXCEPTION_DUMP_HOOK
+static void pic32mx_exception_dump_hook(const char *format, va_list args)
+{
+	printk_panic();
+	vprintk(format, args);
+}
+#endif
 
 static int pic32mx_cdc_putchar(int c)
 {
@@ -139,17 +155,10 @@ static int pic32mx_cdc_console_init(void)
 	PIC32MX_REG(PIC32MX_IFS1CLR) = PIC32MX_USB_IF;
 	usb_init();		/* enables IEC1.USBIE with USB_USE_INTERRUPTS */
 	PIC32MX_REG(PIC32MX_IEC1SET) = PIC32MX_USB_IF;
-	/* PIC32MX-FIX-6: acceptance caveat for the baseline build
-	 * (samples/net/dhcpv4_client has CONFIG_LOG=y and this board has
-	 * CONFIG_UART_CONSOLE=n): EXCEPTION_DUMP uses LOG_ERR, deferred mode
-	 * by default, and LOG_BACKEND_UART depends on UART_CONSOLE, so no
-	 * log backend is active and the dump never reaches this printk hook.
-	 * Flushing this ring alone cannot make "the complete dump reaches
-	 * the host" pass; route exception output through printk (dump hook /
-	 * CONFIG_EXCEPTION_DUMP_HOOK) or supply an active logging backend
-	 * before testing k_panic().
-	 */
 	__printk_hook_install(pic32mx_cdc_putchar);
+#ifdef CONFIG_EXCEPTION_DUMP_HOOK
+	arch_exception_set_dump_hook(pic32mx_exception_dump_hook);
+#endif
 	return 0;
 }
 

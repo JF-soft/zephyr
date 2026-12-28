@@ -8,29 +8,9 @@
 #include <zephyr/logging/log.h>
 LOG_MODULE_DECLARE(os, CONFIG_KERNEL_LOG_LEVEL);
 
-#ifdef CONFIG_PIC32MX_USB_CDC_CONSOLE
-extern void pic32mx_usb_cdc_flush_polled(void);
-#endif
-
 FUNC_NORETURN void z_mips_fatal_error(unsigned int reason,
 					  const struct arch_esf *esf)
 {
-/* PIC32MX-FIX-6: delete this #ifdef block and the extern declaration
- * above. The flush is AFTER nothing: EXCEPTION_DUMP and z_fatal_error()
- * below are what produce the dump, so flush must happen AFTER them, in a
- * loop, from the SoC side. Preferred hook: k_sys_fatal_error_handler()
- * (weak, kernel/fatal.c:39, called at :157 after all dumps) or
- * arch_exception_set_dump_hook(); do not leave a SoC #ifdef in arch/mips.
- * Caveat: overriding the weak handler replaces its LOG_PANIC(),
- * z_fatal_pause_cpus() and arch_system_halt() calls (kernel/fatal.c:50-59);
- * preserving them or the handler must not return (z_fatal_error continues
- * to k_thread_abort at :212-216).
- */
-#ifdef CONFIG_PIC32MX_USB_CDC_CONSOLE
-	/* Interrupts are locked on the fatal path: service USB once so the
-	 * console dump is not lost in the ring buffer. */
-	pic32mx_usb_cdc_flush_polled();
-#endif
 #ifdef CONFIG_EXCEPTION_DEBUG
 	if (esf != NULL) {
 		EXCEPTION_DUMP("$ 0   :         (ze) %08lx(at) %08lx(v0) %08lx(v1)\n",
