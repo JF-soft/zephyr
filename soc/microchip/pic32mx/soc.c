@@ -46,6 +46,13 @@ void soc_prep_hook(void)
 		"ehb"
 		::: "$t0", "$t1", "memory");
 
+	/* Program flash wait states for 80 MHz SYSCLK (DS60001156K table 32-12:
+	 * 2 wait states for 61-80 MHz). PREFEN<5:0> = 00 disables predictive
+	 * prefetch, avoiding the DBE on interrupts during flash constant data
+	 * reads described in DS80000480R erratum 43; matches getting-started's
+	 * SYSTEMConfig(SYS_CFG_WAIT_STATES). */
+	*(volatile uint32_t *)0xBF884000 = 0x00000002;
+
 	/* INTCONSET = MVEC (multi-vector EIC mode) */
 	*(volatile uint32_t *)0xBF881008 = 0x1000;
 
