@@ -205,11 +205,15 @@ is_kernel_syscall:
 	 */
 	la t0, _offload_routine
 	OP_LOADREG t1, 0(t0)
-	/*
-	 * Put 0 into a0: call z_mips_enter_irq() with ipending==0
-	 * to prevent spurious interrupt.
-	 */
+#ifdef CONFIG_MIPS_EIC
+	/* No EIC vector for a syscall: pass -1 so z_mips_enter_irq_vec()
+	 * runs the offload routine without dispatching a spurious vector. */
+	li a0, -1
+#else
+	/* Put 0 into a0: call z_mips_enter_irq() with ipending==0
+	 * to prevent spurious interrupt. */
 	move a0, zero
+#endif
 	bnez t1, is_interrupt
 #endif /* CONFIG_IRQ_OFFLOAD */
 
