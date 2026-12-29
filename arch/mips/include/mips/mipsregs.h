@@ -40,7 +40,7 @@
 
 #define _mips_write_32bit_c0_register(reg, val) \
 ({ \
-	__asm__ __volatile__("mtc0 %z0, " STRINGIFY(reg) "\n" \
+	__asm__ __volatile__("mtc0 %z0, " STRINGIFY(reg) "\n\tehb\n" \
 	: \
 	: "Jr" ((uint32_t)(val))); \
 })
