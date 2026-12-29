@@ -22,9 +22,9 @@
 #define _RESET_SECTION_NAME         reset
 
 #define FLASH_BASE                  0x9D000000
-#define FLASH_SIZE                  0x80000
+#define FLASH_SIZE                  (CONFIG_PIC32MX_FLASH_SIZE * 1024)
 #define RAM_BASE                    0x80000000
-#define RAM_SIZE                    0x20000
+#define RAM_SIZE                    (CONFIG_PIC32MX_SRAM_SIZE * 1024)
 
 MEMORY
 {

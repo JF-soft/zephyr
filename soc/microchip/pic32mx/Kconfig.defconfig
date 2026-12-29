@@ -6,10 +6,10 @@ if SOC_FAMILY_MICROCHIP_PIC32MX
 # CP0 Count (the system clock cycle source) runs at SYSCLK/2 = 40 MHz
 # with the 80 MHz SYSCLK configured by DEVCFG1 on this board.
 config SYS_CLOCK_HW_CYCLES_PER_SEC
-	default 40000000
+	default 40000000 if SOC_PIC32MX795F512L
 
 config NUM_IRQS
-	default 96
+	default PIC32MX_NUM_IRQS
 
 config SOC_PREP_HOOK
 	default y

@@ -33,9 +33,13 @@
 #define PIC32MX_IPC12CLR      0xBF881154U
 #define PIC32MX_IPC12SET      0xBF881158U
 
+#ifdef CONFIG_PIC32MX_HAS_USB_OTG
 #define PIC32MX_USB_IF        BIT(25) /* IFS1<25> / IEC1<25>, EIC vector 45 */
 #define PIC32MX_USB_IP_SHIFT  10     /* IPC11<12:10> */
 #define PIC32MX_USB_IP_MASK   (0x7U << PIC32MX_USB_IP_SHIFT)
+#endif
+
+#ifdef CONFIG_PIC32MX_HAS_ETH
 #define PIC32MX_ETH_IF        BIT(28) /* IFS1<28> / IEC1<28>, EIC vector 48 */
 #define PIC32MX_ETH_IP_SHIFT  2      /* IPC12<4:2> */
 #define PIC32MX_ETH_IP_MASK   (0x7U << PIC32MX_ETH_IP_SHIFT)
@@ -165,5 +169,7 @@
 #define PIC32MX_EMAC1MIND     0xBF8892D0U
 
 #define PIC32MX_REG(addr)     (*(volatile uint32_t *)(addr))
+
+#endif /* CONFIG_PIC32MX_HAS_ETH */
 
 #endif /* ZEPHYR_SOC_MICROCHIP_PIC32MX_REGS_H_ */

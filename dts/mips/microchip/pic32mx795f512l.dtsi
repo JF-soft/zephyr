@@ -1,0 +1,58 @@
+/*
+ * Copyright (c) 2026 Jonatan R. Fischer
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+#include <skeleton.dtsi>
+
+/ {
+	chosen {
+		zephyr,sram = &sram0;
+	};
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		cpu@0 {
+			compatible = "mips,mips32r2";
+			reg = <0>;
+			device_type = "cpu";
+			clock-frequency = <80000000>;
+		};
+	};
+
+	sram0: memory@80000000 {
+		device_type = "memory";
+		compatible = "mmio-sram";
+		reg = <0x80000000 0x20000>; /* 128 KB */
+	};
+
+	soc {
+		#address-cells = <1>;
+		#size-cells = <1>;
+
+		gpio0: gpio@bf8860c0 {
+			compatible = "microchip,pic32mx-gpio";
+			reg = <0xbf8860c0 0x40>; /* PORTD: TRISD/PORTD/LATD */
+			gpio-controller;
+			#gpio-cells = <2>;
+			status = "okay";
+		};
+
+		eth0: eth@bf889000 {
+			compatible = "microchip,pic32mx-eth";
+			reg = <0xbf889000 0x300>; /* ETHCON1..EMAC1SA* */
+			phy-handle = <&phy0>;
+			status = "okay";
+		};
+
+		mdio0: mdio@bf889280 {
+			compatible = "microchip,pic32mx-mdio";
+			reg = <0xbf889280 0x60>; /* EMAC1MCFG..EMAC1MIND */
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "okay";
+		};
+	};
+};

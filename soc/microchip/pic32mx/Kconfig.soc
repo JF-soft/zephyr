@@ -21,3 +21,28 @@ config SOC_SERIES
 
 config SOC
 	default "pic32mx795f512l" if SOC_PIC32MX795F512L
+
+# Per-SoC hardware capabilities and memory sizes. Hidden symbols selected by
+# each SoC entry above, consumed by Kconfig.defconfig, the linker script and
+# SoC/driver conditionals.
+config PIC32MX_HAS_USB_OTG
+	bool
+	default y if SOC_PIC32MX795F512L
+
+config PIC32MX_HAS_ETH
+	bool
+	default y if SOC_PIC32MX795F512L
+
+config PIC32MX_NUM_IRQS
+	int
+	default 96 if SOC_PIC32MX795F512L
+
+config PIC32MX_FLASH_SIZE
+	int "Program flash size in KB"
+	default 512 if SOC_PIC32MX795F512L
+	default 0
+
+config PIC32MX_SRAM_SIZE
+	int "SRAM size in KB"
+	default 128 if SOC_PIC32MX795F512L
+	default 0
