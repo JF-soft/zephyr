@@ -18,16 +18,22 @@
 #define IFS0CLR  (*(volatile uint32_t *)0xBF881034)
 #define IEC0SET  (*(volatile uint32_t *)0xBF881068)
 #define IPC1SET  (*(volatile uint32_t *)0xBF8810A8)
+#define OSCCON   (*(volatile uint32_t *)0xBF80F000U)
 
 #define PIC32MX_TIMER1_IRQ 4
 #define T1IF               BIT(4)
+#define OSCCON_PBDIV_SHIFT 19
+#define OSCCON_PBDIV_MASK  (0x3U << OSCCON_PBDIV_SHIFT)
+#define T1CON_ON           BIT(15)
+#define T1CON_TCKPS_SHIFT  4
 
-/* Both PBCLK and the M4K CP0 Count run at SYSCLK/2 (40 MHz at 80 MHz SYSCLK;
- * see getting-started/core.h: FCP0 = FCPU / 2), which is the frequency
- * declared by CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC. */
-#define PBCLK_FREQ      CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC
-#define CP0_CYC_PER_TICK (PBCLK_FREQ / CONFIG_SYS_CLOCK_TICKS_PER_SEC)
-#define PB_CYC_PER_TICK (PBCLK_FREQ / CONFIG_SYS_CLOCK_TICKS_PER_SEC)
+/* The M4K CP0 Count increments every other SYSCLK cycle, independent of
+ * PBDIV (DS61113C 2.2.3). PBCLK is SYSCLK / (1 << PBDIV<20:19>)
+ * (DS61112F 6.3.2), so with FPBDIV=2 it is SYSCLK/4, not SYSCLK/2.
+ */
+#define SYSCLK_FREQ      (2U * CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC)
+#define CP0_CYC_PER_TICK (CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC / \
+			  CONFIG_SYS_CLOCK_TICKS_PER_SEC)
 
 static uint32_t last_cycle;
 
@@ -71,18 +77,31 @@ uint32_t sys_clock_cycle_get_32(void)
 
 static int sys_clock_driver_init(void)
 {
+	uint32_t pbdiv = (OSCCON & OSCCON_PBDIV_MASK) >> OSCCON_PBDIV_SHIFT;
+	uint32_t pbclk_freq = SYSCLK_FREQ / (1U << pbdiv);
+	uint32_t pb_cyc_per_tick = pbclk_freq / CONFIG_SYS_CLOCK_TICKS_PER_SEC;
+	uint32_t tckps;
+
+	/* PR1 is 16-bit; pick the smallest prescaler (1, 8, 64, 256) that
+	 * fits the tick period derived from the boot's DEVCFG1.PBDIV.
+	 */
+	for (tckps = 0U; tckps < 4U; tckps++) {
+		if ((pb_cyc_per_tick >> (3U * tckps)) <= 65536U) {
+			break;
+		}
+	}
+
 	IRQ_CONNECT(PIC32MX_TIMER1_IRQ, 0, timer1_isr, NULL, 0);
 
-	/* Same sequence as getting-started/main.c:init_timer1(). */
 	T1CON = 0;
 	TMR1 = 0;
-	PR1 = PB_CYC_PER_TICK - 1;
+	PR1 = (pb_cyc_per_tick >> (3U * tckps)) - 1U;
 	IPC1SET = 0x8;        /* T1IP = 2 */
 	IFS0CLR = T1IF;
 	IEC0SET = T1IF;       /* T1IE */
 
 	last_cycle = cp0_count();
-	T1CON = 0x8000;       /* T1ON */
+	T1CON = T1CON_ON | (tckps << T1CON_TCKPS_SHIFT);
 	irq_enable(PIC32MX_TIMER1_IRQ);
 
 	return 0;

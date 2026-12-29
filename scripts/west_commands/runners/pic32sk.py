@@ -53,10 +53,12 @@ def make_physical_hex(zephyr_hex, out_hex):
 class Pic32SkBinaryRunner(ZephyrBinaryRunner):
     '''Runner front-end for pic32prog with the SKDE adapter.'''
 
-    def __init__(self, cfg, pic32prog='pic32prog', ejtagproxy='ejtagproxy'):
+    def __init__(self, cfg, pic32prog='pic32prog', ejtagproxy='ejtagproxy',
+                 erase_boot=False):
         super().__init__(cfg)
         self.pic32prog = pic32prog
         self.ejtagproxy = ejtagproxy
+        self.erase_boot = erase_boot
 
     @classmethod
     def name(cls):
@@ -68,7 +70,7 @@ class Pic32SkBinaryRunner(ZephyrBinaryRunner):
 
     @classmethod
     def do_create(cls, cfg, args):
-        return cls(cfg, args.pic32prog, args.ejtagproxy)
+        return cls(cfg, args.pic32prog, args.ejtagproxy, args.erase_boot)
 
     @classmethod
     def do_add_parser(cls, parser):
@@ -76,6 +78,8 @@ class Pic32SkBinaryRunner(ZephyrBinaryRunner):
                             help='path to pic32prog (SKDE-enabled build)')
         parser.add_argument('--ejtagproxy', default=os.environ.get('EJTAGPROXY', 'ejtagproxy'),
                             help='path to ejtagproxy (SKDE-enabled build)')
+        parser.add_argument('--erase-boot', action='store_true',
+                            help='erase boot flash and program zephyr_boot.hex')
 
     def do_run(self, command, **kwargs):
         if command == 'debugserver':
@@ -84,16 +88,22 @@ class Pic32SkBinaryRunner(ZephyrBinaryRunner):
             return
         if self.cfg.hex_file is None:
             raise RuntimeError('CONFIG_BUILD_OUTPUT_HEX=y is required for pic32sk')
+        env = os.environ.copy()
+        env.pop('PIC32PROG_ERASE_BFM', None)
         with tempfile.TemporaryDirectory() as td:
             boot_hex = os.path.join(os.path.dirname(self.cfg.hex_file),
                                     'zephyr_boot.hex')
             if os.path.exists(boot_hex):
-                self.logger.info(f'flashing boot image {boot_hex} via {self.pic32prog}')
-                env = os.environ.copy()
-                env['PIC32PROG_ERASE_BFM'] = '1'
-                self.check_call([self.pic32prog, boot_hex], env=env)
+                if self.erase_boot:
+                    self.logger.info(f'flashing boot image {boot_hex} via {self.pic32prog}')
+                    boot_env = env.copy()
+                    boot_env['PIC32PROG_ERASE_BFM'] = '1'
+                    self.check_call([self.pic32prog, boot_hex], env=boot_env)
+                else:
+                    self.logger.info('ignoring boot image %s (pass --erase-boot '
+                                     'to program boot flash)', boot_hex)
 
             phys_hex = os.path.join(td, 'zephyr_phys.hex')
             make_physical_hex(self.cfg.hex_file, phys_hex)
             self.logger.info(f'flashing {self.cfg.hex_file} via {self.pic32prog}')
-            self.check_call([self.pic32prog, phys_hex])
+            self.check_call([self.pic32prog, phys_hex], env=env)

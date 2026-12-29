@@ -11,6 +11,18 @@ config UART_CONSOLE
 	default n
 	depends on PIC32MX_USB_CDC_CONSOLE
 
+if PIC32MX_USB_CDC_CONSOLE
+
+# Route exception dumps through printk so they reach the USB CDC console
+# even with CONFIG_LOG=y and no active logging backend.
+config EXCEPTION_DUMP_HOOK
+	default y
+
+config EXCEPTION_DUMP_HOOK_ONLY
+	default y
+
+endif # PIC32MX_USB_CDC_CONSOLE
+
 if PIC32MX_OWN_BOOTLOADER
 
 choice PIC32MX_ETH_PIN_SELECT

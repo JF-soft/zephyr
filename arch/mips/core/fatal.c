@@ -8,18 +8,9 @@
 #include <zephyr/logging/log.h>
 LOG_MODULE_DECLARE(os, CONFIG_KERNEL_LOG_LEVEL);
 
-#ifdef CONFIG_PIC32MX_USB_CDC_CONSOLE
-extern void pic32mx_usb_cdc_flush_polled(void);
-#endif
-
 FUNC_NORETURN void z_mips_fatal_error(unsigned int reason,
 					  const struct arch_esf *esf)
 {
-#ifdef CONFIG_PIC32MX_USB_CDC_CONSOLE
-	/* Interrupts are locked on the fatal path: service USB once so the
-	 * console dump is not lost in the ring buffer. */
-	pic32mx_usb_cdc_flush_polled();
-#endif
 #ifdef CONFIG_EXCEPTION_DEBUG
 	if (esf != NULL) {
 		EXCEPTION_DUMP("$ 0   :         (ze) %08lx(at) %08lx(v0) %08lx(v1)\n",

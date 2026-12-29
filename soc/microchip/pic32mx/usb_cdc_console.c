@@ -7,9 +7,13 @@
  * Requires DEVCFG2 with the USB PLL enabled (0xFFF879D9 on this board).
  */
 
+#include <stdarg.h>
+
+#include <zephyr/arch/exception.h>
 #include <zephyr/kernel.h>
 #include <zephyr/init.h>
 #include <zephyr/irq.h>
+#include <zephyr/sys/printk.h>
 #include <zephyr/sys/printk-hooks.h>
 
 #include <pic32mx_regs.h>
@@ -99,12 +103,34 @@ static void usb_isr(const void *arg)
 	cdc_flush();		/* chain the next IN packet */
 }
 
-/* Used by the fatal error path where interrupts are locked. */
+/* Used by the fatal error handler where interrupts are locked. Drain the
+ * ring and the IN endpoint; usb_service() must be repeated because the
+ * endpoint only frees up once the host polls it. The bound keeps a
+ * missing host from hanging the fatal path forever.
+ */
 void pic32mx_usb_cdc_flush_polled(void)
 {
-	usb_service();
-	cdc_flush();
+	unsigned int retries = 100000U;
+
+	while (retries-- > 0U) {
+		usb_service();
+		cdc_flush();
+		if ((cdc_tail == cdc_head) && !usb_in_endpoint_busy(CDC_EP)) {
+			break;
+		}
+		if (!usb_is_configured() || usb_in_endpoint_halted(CDC_EP)) {
+			break;
+		}
+	}
 }
+
+#ifdef CONFIG_EXCEPTION_DUMP_HOOK
+static void pic32mx_exception_dump_hook(const char *format, va_list args)
+{
+	printk_panic();
+	vprintk(format, args);
+}
+#endif
 
 static int pic32mx_cdc_putchar(int c)
 {
@@ -130,6 +156,9 @@ static int pic32mx_cdc_console_init(void)
 	usb_init();		/* enables IEC1.USBIE with USB_USE_INTERRUPTS */
 	PIC32MX_REG(PIC32MX_IEC1SET) = PIC32MX_USB_IF;
 	__printk_hook_install(pic32mx_cdc_putchar);
+#ifdef CONFIG_EXCEPTION_DUMP_HOOK
+	arch_exception_set_dump_hook(pic32mx_exception_dump_hook, NULL);
+#endif
 	return 0;
 }
 

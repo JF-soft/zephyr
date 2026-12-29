@@ -74,6 +74,7 @@
 #define ETHIEN_RXDONEIE       BIT(7)
 #define ETHIEN_PKTPENDIE      BIT(6)
 #define ETHIEN_TXDONEIE       BIT(3)
+#define ETHIEN_TXABORTIE      BIT(2)
 
 #define ETHIRQ_OFF            0x0D0U
 #define ETHIRQ_CLR            0x0D4U

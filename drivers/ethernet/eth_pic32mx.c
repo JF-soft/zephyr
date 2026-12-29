@@ -16,6 +16,7 @@
 #include <zephyr/net/mii.h>
 #include <zephyr/net/phy.h>
 #include <zephyr/sys/util.h>
+#include <zephyr/toolchain.h>
 
 #include <pic32mx_regs.h>
 
@@ -46,6 +47,7 @@ struct eth_pic32mx_data {
 	struct net_if *iface;
 	uint8_t mac_addr[6];
 	struct k_work rx_work;
+	struct k_sem tx_sem;
 	struct eth_desc tx_desc __aligned(16);
 	uint8_t tx_buf[TX_BUF_SIZE] __aligned(16);
 	struct eth_desc rx_desc[RX_DESC_COUNT] __aligned(16);
@@ -81,6 +83,9 @@ static void eth_pic32mx_isr(const void *arg)
 	*eth_reg(dev, ETHIRQ_CLR) = irq & (ETHIRQ_TXDONE | ETHIRQ_TXABORT |
 					  ETHIRQ_RXDONE | ETHIRQ_RXACT |
 					  ETHIRQ_RXBUFNA | ETHIRQ_RXOVFLW);
+	if ((irq & (ETHIRQ_TXDONE | ETHIRQ_TXABORT)) != 0U) {
+		k_sem_give(&data->tx_sem);
+	}
 	if ((irq & (ETHIRQ_RXDONE | ETHIRQ_PKTPEND | ETHIRQ_RXACT |
 		    ETHIRQ_RXBUFNA | ETHIRQ_RXOVFLW)) != 0U) {
 		*eth_reg(dev, ETHIEN_CLR) = ETHIEN_PKTPENDIE;
@@ -89,12 +94,30 @@ static void eth_pic32mx_isr(const void *arg)
 	PIC32MX_REG(PIC32MX_IFS1CLR) = PIC32MX_ETH_IF;
 }
 
+static void eth_pic32mx_rx_return(struct eth_pic32mx_data *data,
+				  const struct device *dev)
+{
+	struct eth_desc *desc = &data->rx_desc[data->rx_idx];
+
+	/* Return descriptor and buffer to the RX DMA, then decrement BUFCNT
+	 * once per descriptor (DS60001156K, ETHSTAT.BUFCNT).
+	 */
+	compiler_barrier();
+	desc->next = phys_addr(&data->rx_desc[(data->rx_idx + 1U) % RX_DESC_COUNT]);
+	desc->control = ED_NPV | ED_EOWN;
+	*eth_reg(dev, ETHCON1_SET) = ETHCON1_BUFCDEC;
+	data->rx_idx = (data->rx_idx + 1U) % RX_DESC_COUNT;
+}
+
 static void eth_pic32mx_rx_work(struct k_work *work)
 {
 	struct eth_pic32mx_data *data = CONTAINER_OF(work, struct eth_pic32mx_data, rx_work);
 	const struct device *dev = DEVICE_DT_INST_GET(0);
 
-	for (;;) {
+	/* Bound the work item so a sustained flood cannot starve the system.
+	 * PKTPEND is a level bit and re-triggers the ISR while BUFCNT != 0.
+	 */
+	for (unsigned int processed = 0; processed < 4U * RX_DESC_COUNT; processed++) {
 		struct eth_desc *desc = &data->rx_desc[data->rx_idx];
 		uint32_t ctrl = desc->control;
 		uint16_t len;
@@ -104,30 +127,37 @@ static void eth_pic32mx_rx_work(struct k_work *work)
 		if ((ctrl & ED_EOWN) != 0U) {
 			break;
 		}
+		/* Includes frames split across descriptors (no SOP+EOP):
+		 * discard through EOP, returning each descriptor.
+		 */
 		if ((ctrl & (ED_SOP | ED_EOP)) != (ED_SOP | ED_EOP) ||
 		    (desc->status2 & BIT(23)) == 0U) {
-			LOG_ERR("RX descriptor error ctrl=%08x rsv=%08x",
-				ctrl, desc->status2);
-			break;
+			LOG_WRN_RATELIMIT("RX descriptor error ctrl=%08x rsv=%08x",
+					  ctrl, desc->status2);
+			eth_pic32mx_rx_return(data, dev);
+			continue;
 		}
 		/* DS61155A §35.4.1.7: the 4-byte FCS is stored in the RX buffer. */
 		len = (uint16_t)((ctrl & ED_BYTE_COUNT) >> 16);
 		if (len < 4U || len > RX_BUF_SIZE) {
-			LOG_ERR("Invalid RX length %u", len);
-			break;
+			LOG_WRN_RATELIMIT("Invalid RX length %u", len);
+			eth_pic32mx_rx_return(data, dev);
+			continue;
 		}
 		len -= 4U;
 
 		pkt = net_pkt_alloc_with_buffer(data->iface, len, AF_UNSPEC, 0, K_NO_WAIT);
 		if (pkt == NULL) {
-			LOG_ERR("No RX packet buffer");
-			break;
+			LOG_WRN_RATELIMIT("No RX packet buffer");
+			eth_pic32mx_rx_return(data, dev);
+			continue;
 		}
 		ret = net_pkt_write(pkt, kva1(desc->address), len);
 		if (ret < 0) {
-			LOG_ERR("RX copy failed (%d)", ret);
+			LOG_WRN_RATELIMIT("RX copy failed (%d)", ret);
 			net_pkt_unref(pkt);
-			break;
+			eth_pic32mx_rx_return(data, dev);
+			continue;
 		}
 		net_pkt_set_iface(pkt, data->iface);
 		ret = net_recv_data(data->iface, pkt);
@@ -135,11 +165,7 @@ static void eth_pic32mx_rx_work(struct k_work *work)
 			net_pkt_unref(pkt);
 		}
 
-		/* Return descriptor and buffer to the RX DMA. */
-		desc->next = phys_addr(&data->rx_desc[(data->rx_idx + 1U) % RX_DESC_COUNT]);
-		desc->control = ED_NPV | ED_EOWN;
-		*eth_reg(dev, ETHCON1_SET) = ETHCON1_BUFCDEC;
-		data->rx_idx = (data->rx_idx + 1U) % RX_DESC_COUNT;
+		eth_pic32mx_rx_return(data, dev);
 	}
 
 	*eth_reg(dev, ETHIEN_SET) = ETHIEN_PKTPENDIE;
@@ -151,20 +177,24 @@ static int eth_pic32mx_send(const struct device *dev, struct net_pkt *pkt)
 	struct eth_pic32mx_data *data = dev->data;
 	struct net_buf *frag;
 	size_t len = 0;
+	int ret;
 
-	if ((data->tx_desc.control & ED_EOWN) != 0U) {
-		return -EBUSY;
+	ret = k_sem_take(&data->tx_sem, K_MSEC(100));
+	if (ret < 0) {
+		return ret;
 	}
 
 	for (frag = pkt->frags; frag != NULL; frag = frag->frags) {
 		if (len + frag->len > TX_BUF_SIZE) {
-			return -EMSGSIZE;
+			ret = -EMSGSIZE;
+			goto out;
 		}
 		memcpy(&data->tx_buf[len], frag->data, frag->len);
 		len += frag->len;
 	}
 	if (len == 0U) {
-		return -EINVAL;
+		ret = -EINVAL;
+		goto out;
 	}
 
 	data->tx_desc.address = phys_addr(data->tx_buf);
@@ -172,10 +202,16 @@ static int eth_pic32mx_send(const struct device *dev, struct net_pkt *pkt)
 	data->tx_desc.status2 = 0;
 	data->tx_desc.next = phys_addr(&data->tx_desc);
 	/* Set EOWN last to avoid a race with the TX DMA. */
+	compiler_barrier();
 	data->tx_desc.control = ED_SOP | ED_EOP | ED_NPV |
 				((uint32_t)len << 16) | ED_EOWN;
+	compiler_barrier();
 	*eth_reg(dev, ETHCON1_SET) = ETHCON1_TXRTS;
 	return 0;
+
+out:
+	k_sem_give(&data->tx_sem);
+	return ret;
 }
 
 static void eth_pic32mx_phy_link_cb(const struct device *pdev,
@@ -289,6 +325,7 @@ static int eth_pic32mx_init(const struct device *dev)
 	uint32_t timeout;
 
 	k_work_init(&data->rx_work, eth_pic32mx_rx_work);
+	k_sem_init(&data->tx_sem, 1, 1);
 
 	PIC32MX_REG(PIC32MX_IEC1CLR) = PIC32MX_ETH_IF;
 	PIC32MX_REG(PIC32MX_IFS1CLR) = PIC32MX_ETH_IF;
@@ -360,7 +397,8 @@ static int eth_pic32mx_init(const struct device *dev)
 	PIC32MX_REG(PIC32MX_IPC12CLR) = PIC32MX_ETH_IP_MASK;
 	PIC32MX_REG(PIC32MX_IPC12SET) = 2U << PIC32MX_ETH_IP_SHIFT;
 	PIC32MX_REG(PIC32MX_IFS1CLR) = PIC32MX_ETH_IF;
-	*eth_reg(dev, ETHIEN_SET) = ETHIEN_TXDONEIE | ETHIEN_PKTPENDIE;
+	*eth_reg(dev, ETHIEN_SET) = ETHIEN_TXDONEIE | ETHIEN_TXABORTIE |
+				    ETHIEN_PKTPENDIE;
 	PIC32MX_REG(PIC32MX_IEC1SET) = PIC32MX_ETH_IF;
 	*eth_reg(dev, ETHCON1_SET) = ETHCON1_ON | ETHCON1_RXEN;
 
