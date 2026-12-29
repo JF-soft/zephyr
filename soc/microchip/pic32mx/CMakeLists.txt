@@ -63,7 +63,7 @@ if(CONFIG_PIC32MX_OWN_BOOTLOADER)
     COMMAND ${CMAKE_C_COMPILER} -EL -march=mips32r2 -mabi=32 -msoft-float
             -G0 -mno-gpopt -fno-pic -nostdlib -nostartfiles
             -Wl,-T,${boot_stub_ld} ${boot_stub_obj} -o ${boot_stub_elf}
-    COMMAND ${CMAKE_OBJCOPY} -O ihex -j .boot_reset ${boot_stub_elf} ${boot_stub_hex}
+    COMMAND ${CMAKE_OBJCOPY} -O ihex -j .boot_reset -j .boot_excpt ${boot_stub_elf} ${boot_stub_hex}
     DEPENDS ${boot_stub_src} ${boot_stub_ld}
     VERBATIM
   )

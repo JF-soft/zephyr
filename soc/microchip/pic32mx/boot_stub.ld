@@ -17,4 +17,5 @@ MEMORY
 SECTIONS
 {
 	.boot_reset 0x1FC00000 : { KEEP(*(.boot_reset)) } > BOOT
+	.boot_excpt 0x1FC00180 : { KEEP(*(.boot_excpt)) } > BOOT
 }

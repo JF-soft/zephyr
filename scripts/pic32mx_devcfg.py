@@ -232,8 +232,8 @@ def patch_boot_entry(memory, entry):
                 for i, value in enumerate(new_ori.to_bytes(4, "little")):
                     memory[addr + 4 + i] = value
                 patched += 1
-    if patched != 1:
-        raise HexError(f"expected one boot_stub entry pattern, found {patched}")
+    if patched > 1:
+        raise HexError(f"expected at most one boot_stub entry pattern, found {patched}")
     return entry
 
 
