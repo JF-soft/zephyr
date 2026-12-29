@@ -26,15 +26,13 @@ config GEN_SW_ISR_TABLE
 config NUM_IRQS
 	int
 
-config MIPS_PIC32MX_EIC
-	bool "PIC32MX EIC interrupt dispatch"
-	depends on SOC_FAMILY_MICROCHIP_PIC32MX
-	default y
+config MIPS_EIC
+	bool
 	help
-	  Support the PIC32MX M4K External Interrupt Controller (Cause.IV=1):
-	  general exceptions at EBASE + 0x180, interrupt vectors at
-	  EBASE + 0x200 + n * 32, with the pending vector read from
-	  INTSTAT.VEC and Status.IPL masking instead of Status.IM.
+	  Support the M4K External Interrupt Controller (Cause.IV=1): general
+	  exceptions at EBASE + 0x180, interrupt vectors at EBASE + 0x200 +
+	  n * 32, with the pending vector supplied by the SoC and Status.IPL
+	  masking instead of Status.IM.
 
 # Bump the kernel default stack size values.
 config MAIN_STACK_SIZE

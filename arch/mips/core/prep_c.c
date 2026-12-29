@@ -26,7 +26,7 @@ static void interrupt_init(void)
 
 	mips_cp0_status_int_mask = 0;
 
-#ifndef CONFIG_MIPS_PIC32MX_EIC
+#ifndef CONFIG_MIPS_EIC
 	/* On Malta EBASE is in RAM (0x80000000) and the exception vector is
 	 * copied there. On PIC32MX EBASE is 0x9D000000 in program flash
 	 * (.gen_excpt / .eic_vectors), and 0x80000180..0x800001FF holds
