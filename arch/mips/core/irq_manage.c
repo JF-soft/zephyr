@@ -131,13 +131,15 @@ void z_mips_enter_irq_vec(uint32_t vec)
 
 #ifdef CONFIG_IRQ_OFFLOAD
 	/* A syscall entering for irq_offload has no EIC vector (-1).
-	 * Run the offload routine at EXL=1 and return without dispatch. */
+	 * arch_irq_offload() locks interrupts before installing the routine
+	 * and clears it before running it, so a hardware IRQ never sees a
+	 * pending offload: only this path calls z_irq_do_offload().
+	 */
 	if (vec == UINT32_MAX) {
 		z_irq_do_offload();
 		_current_cpu->nested--;
 		return;
 	}
-	z_irq_do_offload();
 #endif
 
 	if (vec < CONFIG_NUM_IRQS) {
