@@ -129,6 +129,11 @@ static void pic32mx_exception_dump_hook(const char *format, va_list args)
 {
 	printk_panic();
 	vprintk(format, args);
+	/* Interrupts are locked on the fatal path; drain the ring and IN
+	 * endpoint here so dump lines reach the host without overriding
+	 * the weak k_sys_fatal_error_handler() that applications may supply.
+	 */
+	pic32mx_usb_cdc_flush_polled();
 }
 #endif
 
