@@ -113,15 +113,16 @@ SECTION_FUNC(exception.other, _mips_interrupt)
 	OP_STOREREG t1, ESF_O(cause)(sp)
 
 #ifdef CONFIG_MIPS_PIC32MX_EIC
-	/* EIC entry masks interrupts via Status.IPL = Cause.RIPL (not EXL),
-	 * exactly as GCC's __attribute__((interrupt)) prologue does in the
-	 * verified getting-started project. ESF already holds original Status.
-	 * Syscalls (below) set EXL because they have no RIPL. */
+	/* Prepare Status with IPL = Cause.RIPL for EIC, but keep EXL set
+	 * (masking all interrupts) until sp is on the IRQ stack and
+	 * z_mips_irq_nested has been incremented in is_interrupt. Otherwise a
+	 * higher-priority EIC IRQ could preempt here while sp still points at
+	 * the thread stack and enter as a non-nested interrupt, clobbering the
+	 * outer ESF. ESF already holds the original Status.
+	 */
 	srl t2, t1, 10
 	ins t0, t2, 10, 6
-	ins t0, zero, 1, 4
-	mtc0 t0, CP0_STATUS
-	ehb
+	move t4, t0
 #endif
 
 	/*
@@ -218,14 +219,12 @@ is_interrupt:
 	 * Update the nesting count atomically with di/ehb; Status.IPL still
 	 * holds Cause.RIPL, so ei/ehb only lets higher priorities preempt.
 	 * Use caller-saved registers: k0/k1 are not saved in the ESF. */
-	di
-	ehb
+	/* EXL is still set from the prologue: no EIC IRQ can preempt while
+	 * the nesting count and the IRQ stack pointer are being updated. */
 	la t1, z_mips_irq_nested
 	lw t0, 0(t1)
 	addiu t2, t0, 1
 	sw t2, 0(t1)
-	ei
-	ehb
 	bnez t0, nested_interrupt
 	nop
 #endif
@@ -245,6 +244,12 @@ is_interrupt:
 
 #ifdef CONFIG_MIPS_PIC32MX_EIC
 nested_interrupt:
+	/* Now sp is on the IRQ stack and z_mips_irq_nested is up to date:
+	 * clear EXL with IPL = Cause.RIPL so only strictly higher-priority
+	 * EIC IRQs can preempt.
+	 */
+	mtc0 t4, CP0_STATUS
+	ehb
 #endif
 on_irq_stack:
 	/*
@@ -361,18 +366,20 @@ no_reschedule:
 	mtlo t2
 
 	OP_LOADREG k0, ESF_O(epc)(sp)
-	mtc0 k0, CP0_EPC
 #ifdef CONFIG_MIPS_PIC32MX_EIC
-	/* Match GCC's interrupt epilogue: di; ehb before restoring Status. */
+	/* Keep IE clear while restoring EPC and GPRs: an EIC IRQ taken after
+	 * EPC is written and before eret would overwrite CP0_EPC, making the
+	 * outer eret jump to the wrong address. */
 	di
 	ehb
 #endif
+	mtc0 k0, CP0_EPC
 	OP_LOADREG k1, ESF_O(status)(sp)
-	mtc0 k1, CP0_STATUS
-	ehb
 
 	/* Restore caller-saved registers from thread stack */
 	LOAD_CALLER_SAVED()
 
-	/* exit ISR */
+	/* Restore Status immediately before eret, as GCC's interrupt epilogue
+	 * does, so no interrupt can be taken with the outer EPC live. */
+	mtc0 k1, CP0_STATUS
 	eret
