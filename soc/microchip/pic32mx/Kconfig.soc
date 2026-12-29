@@ -40,7 +40,9 @@ config PIC32MX_NUM_IRQS
 config PIC32MX_FLASH_SIZE
 	int "Program flash size in KB"
 	default 512 if SOC_PIC32MX795F512L
+	default 0
 
 config PIC32MX_SRAM_SIZE
 	int "SRAM size in KB"
 	default 128 if SOC_PIC32MX795F512L
+	default 0
