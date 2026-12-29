@@ -27,7 +27,7 @@ FUNC_NORETURN void z_irq_spurious(const void *unused)
 	z_mips_fatal_error(K_ERR_SPURIOUS_IRQ, NULL);
 }
 
-#ifdef CONFIG_MIPS_PIC32MX_EIC
+#ifdef CONFIG_MIPS_EIC
 /* In EIC mode Status[15:10] is IPL (current priority level), not IM7:IM0.
  * Writing ST0_IP0 << irq there would raise IPL and mask the interrupt
  * instead of enabling it. Interrupt sources are gated by IECx registers
@@ -124,7 +124,7 @@ void z_mips_enter_irq(uint32_t ipending)
 	}
 }
 
-#ifdef CONFIG_MIPS_PIC32MX_EIC
+#ifdef CONFIG_MIPS_EIC
 void z_mips_enter_irq_vec(uint32_t vec)
 {
 	_current_cpu->nested++;
@@ -145,7 +145,7 @@ void z_mips_enter_irq_vec(uint32_t vec)
 		z_check_stack_sentinel();
 	}
 }
-#endif /* CONFIG_MIPS_PIC32MX_EIC */
+#endif /* CONFIG_MIPS_EIC */
 
 #ifdef CONFIG_DYNAMIC_INTERRUPTS
 int arch_irq_connect_dynamic(unsigned int irq, unsigned int priority,

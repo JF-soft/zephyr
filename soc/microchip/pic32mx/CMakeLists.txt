@@ -17,6 +17,8 @@ zephyr_ld_options(
   ${TOOLCHAIN_LD_FLAGS}
 )
 
+zephyr_include_directories(${CMAKE_CURRENT_SOURCE_DIR})
+
 zephyr_sources(vector.S)
 zephyr_sources_ifdef(CONFIG_SOC_PREP_HOOK soc.c)
 

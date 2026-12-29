@@ -14,6 +14,10 @@
 #include <mips/regdef.h>
 #include <mips/mipsregs.h>
 
+#ifdef CONFIG_MIPS_EIC
+#include <soc_isr.h>
+#endif
+
 #define ESF_O(FIELD)	__struct_arch_esf_##FIELD##_OFFSET
 #define THREAD_O(FIELD)	_thread_offset_to_##FIELD
 
@@ -74,7 +78,7 @@ GTEXT(z_thread_mark_switched_out)
 
 /* exports */
 GTEXT(__isr_vec)
-#ifdef CONFIG_MIPS_PIC32MX_EIC
+#ifdef CONFIG_MIPS_EIC
 GTEXT(z_mips_enter_irq_vec)
 	.comm z_mips_irq_nested, 4, 4
 #endif
@@ -84,7 +88,7 @@ SECTION_FUNC(exception.entry, __isr_vec)
 	jr k0
 
 SECTION_FUNC(exception.other, _mips_interrupt)
-#ifdef CONFIG_MIPS_PIC32MX_EIC
+#ifdef CONFIG_MIPS_EIC
 	/* EIC does not set Status.EXL on general exceptions, so mask
 	 * interrupts with EXL until the IPL is set below. */
 	mfc0 k0, CP0_STATUS
@@ -112,7 +116,7 @@ SECTION_FUNC(exception.other, _mips_interrupt)
 	mfc0 t1, CP0_CAUSE
 	OP_STOREREG t1, ESF_O(cause)(sp)
 
-#ifdef CONFIG_MIPS_PIC32MX_EIC
+#ifdef CONFIG_MIPS_EIC
 	/* Prepare Status with IPL = Cause.RIPL for EIC, but keep EXL set
 	 * (masking all interrupts) until sp is on the IRQ stack and
 	 * z_mips_irq_nested has been incremented in is_interrupt. Otherwise a
@@ -138,14 +142,12 @@ SECTION_FUNC(exception.other, _mips_interrupt)
 	li t2, 8
 	beq t2, t3, is_kernel_syscall
 
-#ifdef CONFIG_MIPS_PIC32MX_EIC
+#ifdef CONFIG_MIPS_EIC
 	/* ExcCode == 0 (INTERRUPT) ? if not, go to unhandled */
 	bnez t3, unhandled
 
 	/* EIC: INTSTAT.VEC identifies the pending vector (1:1 with Zephyr IRQ). */
-	la t2, 0xbf881010
-	lw t2, 0(t2)
-	andi a0, t2, 0x3f
+	SOC_IRQ_VECTOR a0, t2
 	j is_interrupt
 #else
 	/* a0 = ((cause & status) & CAUSE_IP_MASK) >> CAUSE_IP_SHIFT */
@@ -167,7 +169,7 @@ unhandled:
 	eret
 
 is_kernel_syscall:
-#ifdef CONFIG_MIPS_PIC32MX_EIC
+#ifdef CONFIG_MIPS_EIC
 	/* Syscalls (arch_swap) have no RIPL; set EXL to mask interrupts
 	 * during reschedule until eret restores Status. */
 	mfc0 k0, CP0_STATUS
@@ -212,7 +214,7 @@ is_interrupt:
 	 * Save current thread stack pointer and switch
 	 * stack pointer to interrupt stack.
 	 */
-#ifdef CONFIG_MIPS_PIC32MX_EIC
+#ifdef CONFIG_MIPS_EIC
 	/* An EIC IRQ with higher RIPL can preempt an active ISR. Nested
 	 * interrupts already run on the IRQ stack and must not reload sp or
 	 * reschedule: their ESF sits on top of the outer ISR's frame.
@@ -242,7 +244,7 @@ is_interrupt:
 	addi sp, sp, -16
 	OP_STOREREG t1, 0(sp)
 
-#ifdef CONFIG_MIPS_PIC32MX_EIC
+#ifdef CONFIG_MIPS_EIC
 nested_interrupt:
 	/* Now sp is on the IRQ stack and z_mips_irq_nested is up to date:
 	 * clear EXL with IPL = Cause.RIPL so only strictly higher-priority
@@ -256,7 +258,7 @@ on_irq_stack:
 	 * Enter C interrupt handling code. Value of ipending will be the
 	 * function parameter since we put it in a0
 	 */
-#ifdef CONFIG_MIPS_PIC32MX_EIC
+#ifdef CONFIG_MIPS_EIC
 	jal z_mips_enter_irq_vec
 	/* Mask interrupts before decrementing so a nested IRQ cannot slip
 	 * in between jal and the counter update. no_reschedule restores
@@ -366,7 +368,7 @@ no_reschedule:
 	mtlo t2
 
 	OP_LOADREG k0, ESF_O(epc)(sp)
-#ifdef CONFIG_MIPS_PIC32MX_EIC
+#ifdef CONFIG_MIPS_EIC
 	/* Keep IE clear while restoring EPC and GPRs: an EIC IRQ taken after
 	 * EPC is written and before eret would overwrite CP0_EPC, making the
 	 * outer eret jump to the wrong address. */
