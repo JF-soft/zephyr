@@ -89,8 +89,10 @@ SECTION_FUNC(exception.entry, __isr_vec)
 
 SECTION_FUNC(exception.other, _mips_interrupt)
 #ifdef CONFIG_MIPS_EIC
-	/* M4K sets Status.EXL on exception entry (M4K manual 4.3.1.3),
-	 * masking interrupts until IPL is set and sp is on the IRQ stack. */
+	/* EXL masks interrupts until IPL = RIPL is set and sp is on the
+	 * IRQ stack. M4K sets EXL on exception entry (M4K SUM rev 02.03,
+	 * 4.6 "General Exception Processing"); clearing KSU/ERL/EXL
+	 * re-enables nesting, as in the EIC nested handler of 4.3.1.3. */
 	mfc0 k0, CP0_STATUS
 	ori k0, k0, 0x2
 	mtc0 k0, CP0_STATUS
