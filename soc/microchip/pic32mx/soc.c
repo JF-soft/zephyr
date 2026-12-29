@@ -3,15 +3,8 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-#include <ksmp.h>
-#include <kernel_arch_interface.h>
-#include <zephyr/arch/exception.h>
-#include <zephyr/fatal.h>
 #include <zephyr/kernel.h>
 #include <zephyr/kernel_structs.h>
-#include <zephyr/logging/log.h>
-#include <zephyr/logging/log_ctrl.h>
-#include <zephyr/sys/reboot.h>
 
 extern char z_interrupt_stacks[];
 
@@ -61,29 +54,3 @@ void soc_prep_hook(void)
 
 	_kernel.cpus[0].irq_stack = z_interrupt_stacks + CONFIG_ISR_STACK_SIZE;
 }
-
-#ifdef CONFIG_PIC32MX_USB_CDC_CONSOLE
-extern void pic32mx_usb_cdc_flush_polled(void);
-
-void k_sys_fatal_error_handler(unsigned int reason, const struct arch_esf *esf)
-{
-	ARG_UNUSED(esf);
-
-	/* Interrupts are locked on the fatal path: keep the weak handler's
-	 * log flush and halt policy, then drain the CDC ring after all dump
-	 * lines have been emitted.
-	 */
-	LOG_PANIC_PREPARE();
-	z_fatal_pause_cpus();
-	LOG_PANIC();
-#ifdef CONFIG_RESET_ON_FATAL_ERROR
-	EXCEPTION_DUMP("Resetting system");
-	pic32mx_usb_cdc_flush_polled();
-	sys_reboot(SYS_REBOOT_WARM);
-#else
-	EXCEPTION_DUMP("Halting system");
-	pic32mx_usb_cdc_flush_polled();
-	arch_system_halt(reason);
-#endif
-}
-#endif /* CONFIG_PIC32MX_USB_CDC_CONSOLE */
