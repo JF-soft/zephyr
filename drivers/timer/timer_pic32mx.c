@@ -8,6 +8,8 @@
  * source.
  */
 
+#include <errno.h>
+
 #include <zephyr/kernel.h>
 #include <zephyr/drivers/timer/system_timer.h>
 #include <zephyr/irq.h>
@@ -80,22 +82,29 @@ static int sys_clock_driver_init(void)
 	uint32_t pbdiv = (OSCCON & OSCCON_PBDIV_MASK) >> OSCCON_PBDIV_SHIFT;
 	uint32_t pbclk_freq = SYSCLK_FREQ / (1U << pbdiv);
 	uint32_t pb_cyc_per_tick = pbclk_freq / CONFIG_SYS_CLOCK_TICKS_PER_SEC;
+	/* Timer1 TCKPS<1:0> shifts (DS60001156K REGISTER 14-2):
+	 * 00 = 1:1, 01 = 1:8, 10 = 1:64, 11 = 1:256.
+	 */
+	static const uint8_t tckps_shifts[4] = {0U, 3U, 6U, 8U};
 	uint32_t tckps;
 
-	/* PR1 is 16-bit; pick the smallest prescaler (1, 8, 64, 256) that
-	 * fits the tick period derived from the boot's DEVCFG1.PBDIV.
+	/* PR1 is 16-bit; pick the smallest prescaler that fits the tick
+	 * period derived from the boot's DEVCFG1.PBDIV.
 	 */
-	for (tckps = 0U; tckps < 4U; tckps++) {
-		if ((pb_cyc_per_tick >> (3U * tckps)) <= 65536U) {
+	for (tckps = 0U; tckps < ARRAY_SIZE(tckps_shifts); tckps++) {
+		if ((pb_cyc_per_tick >> tckps_shifts[tckps]) <= 65536U) {
 			break;
 		}
+	}
+	if (tckps == ARRAY_SIZE(tckps_shifts)) {
+		return -EINVAL;
 	}
 
 	IRQ_CONNECT(PIC32MX_TIMER1_IRQ, 0, timer1_isr, NULL, 0);
 
 	T1CON = 0;
 	TMR1 = 0;
-	PR1 = (pb_cyc_per_tick >> (3U * tckps)) - 1U;
+	PR1 = (pb_cyc_per_tick >> tckps_shifts[tckps]) - 1U;
 	IPC1SET = 0x8;        /* T1IP = 2 */
 	IFS0CLR = T1IF;
 	IEC0SET = T1IF;       /* T1IE */
