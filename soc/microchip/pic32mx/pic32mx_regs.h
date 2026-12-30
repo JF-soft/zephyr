@@ -2,9 +2,10 @@
  * Copyright (c) 2026 Jonatan R. Fischer
  * SPDX-License-Identifier: Apache-2.0
  *
- * PIC32MX795F512L register offsets and bit definitions for the interrupt
- * controller and Ethernet/MAC/MIIM blocks. Sources: DS61108E (§8),
- * DS61155A (§35), DS60001156H (Table 4-47) and NuttX pic32mx_int.h.
+ * PIC32MX795F512L register addresses and bit definitions for the interrupt
+ * controller, oscillators, timers and Ethernet/MAC/MIIM blocks. Sources:
+ * DS61108E (§8), DS61112F (§6), DS61155A (§35), DS60001156K (§13/14) and
+ * NuttX pic32mx_int.h.
  * All addresses are KSEG1 virtual (0xBF80_0000 / 0xBF88_0000).
  */
 
@@ -12,6 +13,8 @@
 #define ZEPHYR_SOC_MICROCHIP_PIC32MX_REGS_H_
 
 #include <zephyr/sys/util.h>
+
+#define PIC32MX_REG(addr)     (*(volatile uint32_t *)(addr))
 
 /* Interrupt controller (DS61108E, NuttX pic32mx_int.h).
  * Use full absolute addresses: MIPS GCC folds BASE + large offset expressions
@@ -23,15 +26,63 @@
 #define PIC32MX_IFS1CLR       0xBF881044U
 #define PIC32MX_IEC0          0xBF881060U
 #define PIC32MX_IEC0SET       0xBF881068U
+#define PIC32MX_IEC0CLR       0xBF881064U
 #define PIC32MX_IEC1          0xBF881070U
 #define PIC32MX_IEC1CLR       0xBF881074U
 #define PIC32MX_IEC1SET       0xBF881078U
+#define PIC32MX_IPC1          0xBF8810A0U
+#define PIC32MX_IPC1CLR       0xBF8810A4U
+#define PIC32MX_IPC1SET       0xBF8810A8U
+#define PIC32MX_IPC2          0xBF8810B0U
+#define PIC32MX_IPC2CLR       0xBF8810B4U
+#define PIC32MX_IPC2SET       0xBF8810B8U
+#define PIC32MX_IPC3          0xBF8810C0U
+#define PIC32MX_IPC3CLR       0xBF8810C4U
+#define PIC32MX_IPC3SET       0xBF8810C8U
+#define PIC32MX_IPC4          0xBF8810D0U
+#define PIC32MX_IPC4CLR       0xBF8810D4U
+#define PIC32MX_IPC4SET       0xBF8810D8U
+#define PIC32MX_IPC5          0xBF8810E0U
+#define PIC32MX_IPC5CLR       0xBF8810E4U
+#define PIC32MX_IPC5SET       0xBF8810E8U
+
+/* IPC priority is bits <4:2> of the first 8-bit field in each IPCn. */
+#define PIC32MX_IPC_PRIO_SHIFT 2
+#define PIC32MX_IPC_PRIO_MASK  (0x7U << PIC32MX_IPC_PRIO_SHIFT)
 #define PIC32MX_IPC11         0xBF881140U
 #define PIC32MX_IPC11CLR      0xBF881144U
 #define PIC32MX_IPC11SET      0xBF881148U
 #define PIC32MX_IPC12         0xBF881150U
 #define PIC32MX_IPC12CLR      0xBF881154U
 #define PIC32MX_IPC12SET      0xBF881158U
+
+/* Oscillator control (DS61112F Register 6-1). */
+#define PIC32MX_OSCCON          0xBF80F000U
+#define OSCCON_PBDIV_SHIFT      19
+#define OSCCON_PBDIV_MASK       (0x3U << OSCCON_PBDIV_SHIFT)
+
+/* Timer1, Type A (DS60001156K Section 13). */
+#define PIC32MX_T1CON           0xBF800600U
+#define PIC32MX_TMR1            0xBF800610U
+#define PIC32MX_PR1             0xBF800620U
+#define T1IF                    BIT(4)  /* IFS0<4> / IEC0<4>, EIC vector 4 */
+#define T1CON_ON                BIT(15)
+#define T1CON_TCKPS_SHIFT       4
+#define T1CON_TCKPS_MASK        (0x3U << T1CON_TCKPS_SHIFT)
+
+/* Timers 2 through 5, Type B (DS60001156K Section 14). TxCON has CLR, SET
+ * and INV aliases at offsets 0x4, 0x8 and 0xC; TMRx and PRx are at +0x10
+ * and +0x20 from TxCON.
+ */
+#define PIC32MX_T2CON           0xBF800800U
+#define PIC32MX_T3CON           0xBF800A00U
+#define PIC32MX_T4CON           0xBF800C00U
+#define PIC32MX_T5CON           0xBF800E00U
+#define TXCON_ON                BIT(15)
+#define TXCON_TCKPS_SHIFT       4
+#define TXCON_TCKPS_MASK        (0x7U << TXCON_TCKPS_SHIFT)
+#define TXCON_T32               BIT(3)  /* even timers only */
+#define TXCON_TCS               BIT(1)
 
 #ifdef CONFIG_PIC32MX_HAS_USB_OTG
 #define PIC32MX_USB_IF        BIT(25) /* IFS1<25> / IEC1<25>, EIC vector 45 */
@@ -167,8 +218,6 @@
 #define PIC32MX_EMAC1MWTD     0xBF8892B0U
 #define PIC32MX_EMAC1MRDD     0xBF8892C0U
 #define PIC32MX_EMAC1MIND     0xBF8892D0U
-
-#define PIC32MX_REG(addr)     (*(volatile uint32_t *)(addr))
 
 #endif /* CONFIG_PIC32MX_HAS_ETH */
 
