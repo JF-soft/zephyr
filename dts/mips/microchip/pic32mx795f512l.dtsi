@@ -15,7 +15,7 @@
 		#size-cells = <0>;
 
 		cpu@0 {
-			compatible = "mips,mips32r2";
+			compatible = "mti,mips32r2";
 			reg = <0>;
 			device_type = "cpu";
 			clock-frequency = <80000000>;
