@@ -21,6 +21,7 @@ struct gpio_pic32mx_data {
 
 struct gpio_pic32mx_config {
 	uint32_t base;
+	uint32_t ngpios;
 };
 
 static uint32_t pic32mx_reg(const struct device *dev, uint32_t offset)
@@ -33,7 +34,9 @@ static uint32_t pic32mx_reg(const struct device *dev, uint32_t offset)
 static int gpio_pic32mx_pin_configure(const struct device *dev, gpio_pin_t pin,
 				      gpio_flags_t flags)
 {
-	if (pin >= 16) {
+	const struct gpio_pic32mx_config *cfg = dev->config;
+
+	if (pin >= cfg->ngpios) {
 		return -EINVAL;
 	}
 
@@ -119,6 +122,7 @@ static int gpio_pic32mx_init(const struct device *dev)
 	static const struct gpio_pic32mx_config				\
 		gpio_pic32mx_cfg_##inst = {				\
 			.base = DT_INST_REG_ADDR(inst),			\
+			.ngpios = MIN(DT_INST_PROP(inst, ngpios), 16U),	\
 		};							\
 									\
 	static struct gpio_pic32mx_data gpio_pic32mx_data_##inst;	\
