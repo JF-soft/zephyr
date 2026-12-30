@@ -12,20 +12,9 @@
 #include <zephyr/drivers/timer/system_timer.h>
 #include <zephyr/irq.h>
 
-#define T1CON    (*(volatile uint32_t *)0xBF800600)
-#define TMR1     (*(volatile uint32_t *)0xBF800610)
-#define PR1      (*(volatile uint32_t *)0xBF800620)
-#define IFS0CLR  (*(volatile uint32_t *)0xBF881034)
-#define IEC0SET  (*(volatile uint32_t *)0xBF881068)
-#define IPC1SET  (*(volatile uint32_t *)0xBF8810A8)
-#define OSCCON   (*(volatile uint32_t *)0xBF80F000U)
+#include <pic32mx_regs.h>
 
 #define PIC32MX_TIMER1_IRQ 4
-#define T1IF               BIT(4)
-#define OSCCON_PBDIV_SHIFT 19
-#define OSCCON_PBDIV_MASK  (0x3U << OSCCON_PBDIV_SHIFT)
-#define T1CON_ON           BIT(15)
-#define T1CON_TCKPS_SHIFT  4
 
 /* The M4K CP0 Count increments every other SYSCLK cycle, independent of
  * PBDIV (DS61113C 2.2.3). PBCLK is SYSCLK / (1 << PBDIV<20:19>)
@@ -56,7 +45,7 @@ static void timer1_isr(const void *arg)
 {
 	ARG_UNUSED(arg);
 
-	IFS0CLR = T1IF;
+	PIC32MX_REG(PIC32MX_IFS0CLR) = T1IF;
 
 	uint32_t ticks = (cp0_count() - last_cycle) / CP0_CYC_PER_TICK;
 
@@ -84,7 +73,8 @@ uint32_t sys_clock_cycle_get_32(void)
 
 static int sys_clock_driver_init(void)
 {
-	uint32_t pbdiv = (OSCCON & OSCCON_PBDIV_MASK) >> OSCCON_PBDIV_SHIFT;
+	uint32_t pbdiv = (PIC32MX_REG(PIC32MX_OSCCON) & OSCCON_PBDIV_MASK) >>
+			 OSCCON_PBDIV_SHIFT;
 	uint32_t pbclk_freq = SYSCLK_FREQ / (1U << pbdiv);
 	uint32_t pb_cyc_per_tick = pbclk_freq / CONFIG_SYS_CLOCK_TICKS_PER_SEC;
 	/* Timer1 TCKPS<1:0> shifts (DS60001156K REGISTER 14-2):
@@ -108,15 +98,15 @@ static int sys_clock_driver_init(void)
 
 	IRQ_CONNECT(PIC32MX_TIMER1_IRQ, 0, timer1_isr, NULL, 0);
 
-	T1CON = 0;
-	TMR1 = 0;
-	PR1 = (pb_cyc_per_tick >> tckps_shifts[tckps]) - 1U;
-	IPC1SET = 0x8;        /* T1IP = 2 */
-	IFS0CLR = T1IF;
-	IEC0SET = T1IF;       /* T1IE */
+	PIC32MX_REG(PIC32MX_T1CON) = 0;
+	PIC32MX_REG(PIC32MX_TMR1) = 0;
+	PIC32MX_REG(PIC32MX_PR1) = (pb_cyc_per_tick >> tckps_shifts[tckps]) - 1U;
+	PIC32MX_REG(PIC32MX_IPC1SET) = 2U << PIC32MX_IPC_PRIO_SHIFT; /* T1IP = 2 */
+	PIC32MX_REG(PIC32MX_IFS0CLR) = T1IF;
+	PIC32MX_REG(PIC32MX_IEC0SET) = T1IF;       /* T1IE */
 
 	last_cycle = cp0_count();
-	T1CON = T1CON_ON | (tckps << T1CON_TCKPS_SHIFT);
+	PIC32MX_REG(PIC32MX_T1CON) = T1CON_ON | (tckps << T1CON_TCKPS_SHIFT);
 	irq_enable(PIC32MX_TIMER1_IRQ);
 
 	return 0;

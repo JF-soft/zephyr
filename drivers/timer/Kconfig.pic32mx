@@ -1,10 +1,11 @@
 # Copyright (c) 2026 Jonatan R. Fischer
 # SPDX-License-Identifier: Apache-2.0
 
-config TIMER_PIC32MX
+config MCHP_PIC32MX_TIMER1
 	bool "PIC32MX Timer1 system clock"
 	depends on SOC_FAMILY_MICROCHIP_PIC32MX
 	help
 	  Periodic system clock driven by PIC32MX Timer1 (vector 4, EIC
 	  multi-vector mode) with the M4K CP0 Count as free-running cycle
-	  counter.
+	  counter. Timer1 is fixed as the system clock; timers 2 through 5
+	  are available to applications through the counter driver.
