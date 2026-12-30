@@ -44,3 +44,12 @@
 		status = "okay";
 	};
 };
+
+/* Expose all PIC32MX795F512L I/O ports (PORTD is already enabled in the
+ * SoC dtsi for the on-board LEDs). */
+&gpioa { status = "okay"; };
+&gpiob { status = "okay"; };
+&gpioc { status = "okay"; };
+&gpioe { status = "okay"; };
+&gpiof { status = "okay"; };
+&gpiog { status = "okay"; };
