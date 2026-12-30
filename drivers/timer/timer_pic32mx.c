@@ -8,8 +8,6 @@
  * source.
  */
 
-#include <errno.h>
-
 #include <zephyr/kernel.h>
 #include <zephyr/drivers/timer/system_timer.h>
 #include <zephyr/irq.h>
@@ -36,6 +34,13 @@
 #define SYSCLK_FREQ      (2U * CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC)
 #define CP0_CYC_PER_TICK (CONFIG_SYS_CLOCK_HW_CYCLES_PER_SEC / \
 			  CONFIG_SYS_CLOCK_TICKS_PER_SEC)
+
+/* Worst case is PBDIV=0 (PBCLK = SYSCLK_FREQ) with the 1:256 prescaler:
+ * PR1 is 16-bit, so the tick period must fit in 65536 * 256 PBCLK cycles.
+ * At 80 MHz SYSCLK this only rejects rates below ~5 ticks/s.
+ */
+BUILD_ASSERT(SYSCLK_FREQ / CONFIG_SYS_CLOCK_TICKS_PER_SEC <= 65536U * 256U,
+	     "System tick too slow for PIC32MX Timer1 prescaler");
 
 static uint32_t last_cycle;
 
@@ -97,7 +102,8 @@ static int sys_clock_driver_init(void)
 		}
 	}
 	if (tckps == ARRAY_SIZE(tckps_shifts)) {
-		return -EINVAL;
+		__ASSERT(0, "No Timer1 prescaler fits PR1");
+		CODE_UNREACHABLE;
 	}
 
 	IRQ_CONNECT(PIC32MX_TIMER1_IRQ, 0, timer1_isr, NULL, 0);
