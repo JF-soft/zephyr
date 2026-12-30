@@ -1,0 +1,10 @@
+# Copyright (c) 2026 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+config COUNTER_MCHP_PIC32MX_TIMER25
+	bool "PIC32MX Timer2..Timer5 counter driver"
+	default y
+	depends on DT_HAS_MICROCHIP_PIC32MX_TIMER25_ENABLED
+	help
+	  Enable the counter driver for PIC32MX Type B timers (Timer2 through
+	  Timer5). Timer1 is reserved for the system clock.

@@ -1,0 +1,16 @@
+# Copyright (c) 2026 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+description: PIC32MX External Interrupt Controller (EIC)
+
+compatible: "microchip,pic32mx-eic"
+
+include: [interrupt-controller.yaml, base.yaml]
+
+properties:
+  "#interrupt-cells":
+    const: 2
+
+interrupt-cells:
+  - irq
+  - priority

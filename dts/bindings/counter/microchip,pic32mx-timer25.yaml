@@ -1,0 +1,21 @@
+# Copyright (c) 2026 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+description: PIC32MX Timer2..Timer5 (Type B) counter
+
+compatible: "microchip,pic32mx-timer25"
+
+include: [base.yaml]
+
+properties:
+  reg:
+    required: true
+
+  interrupts:
+    required: true
+
+  prescaler:
+    type: int
+    default: 0
+    description: |
+      TCKPS<6:4> prescaler exponent (0..7), giving 1:1 through 1:256.
