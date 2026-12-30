@@ -12,17 +12,8 @@
 #include <zephyr/irq.h>
 #include <zephyr/sys/clock.h>
 #include <soc.h>
-#include <mips/mipsregs.h>
 
-static ALWAYS_INLINE void set_cp0_compare(uint32_t time)
-{
-	_mips_write_32bit_c0_register(CP0_COMPARE, time);
-}
-
-static ALWAYS_INLINE uint32_t get_cp0_count(void)
-{
-	return _mips_read_32bit_c0_register(CP0_COUNT);
-}
+#include "mips_cp0_timer.h"
 
 /*
  * A free-running 32-bit CP0 Count with an equality-match Compare register.
@@ -36,12 +27,12 @@ static ALWAYS_INLINE uint32_t get_cp0_count(void)
 
 static inline uint32_t timer_driver_cycle_get(void)
 {
-	return get_cp0_count();
+	return mips_cp0_count();
 }
 
 static inline void timer_driver_set_compare(uint64_t cycles)
 {
-	set_cp0_compare((uint32_t)cycles);
+	mips_cp0_compare_set((uint32_t)cycles);
 }
 
 #include "system_timer_generic.h"

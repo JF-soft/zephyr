@@ -14,6 +14,8 @@
 
 #include <pic32mx_regs.h>
 
+#include "mips_cp0_timer.h"
+
 #define PIC32MX_TIMER1_IRQ 4
 
 /* The M4K CP0 Count increments every other SYSCLK cycle, independent of
@@ -33,21 +35,13 @@ BUILD_ASSERT(SYSCLK_FREQ / CONFIG_SYS_CLOCK_TICKS_PER_SEC <= 65536U * 256U,
 
 static uint32_t last_cycle;
 
-static ALWAYS_INLINE uint32_t cp0_count(void)
-{
-	uint32_t val;
-
-	__asm__ volatile("mfc0 %0, $9" : "=r"(val));
-	return val;
-}
-
 static void timer1_isr(const void *arg)
 {
 	ARG_UNUSED(arg);
 
 	PIC32MX_REG(PIC32MX_IFS0CLR) = T1IF;
 
-	uint32_t ticks = (cp0_count() - last_cycle) / CP0_CYC_PER_TICK;
+	uint32_t ticks = (mips_cp0_count() - last_cycle) / CP0_CYC_PER_TICK;
 
 	if (ticks > 0) {
 		last_cycle += ticks * CP0_CYC_PER_TICK;
@@ -68,7 +62,7 @@ sys_clock_ticks_t sys_clock_elapsed(void)
 
 uint32_t sys_clock_cycle_get_32(void)
 {
-	return cp0_count();
+	return mips_cp0_count();
 }
 
 static int sys_clock_driver_init(void)
@@ -105,7 +99,7 @@ static int sys_clock_driver_init(void)
 	PIC32MX_REG(PIC32MX_IFS0CLR) = T1IF;
 	PIC32MX_REG(PIC32MX_IEC0SET) = T1IF;       /* T1IE */
 
-	last_cycle = cp0_count();
+	last_cycle = mips_cp0_count();
 	PIC32MX_REG(PIC32MX_T1CON) = T1CON_ON | (tckps << T1CON_TCKPS_SHIFT);
 	irq_enable(PIC32MX_TIMER1_IRQ);
 
