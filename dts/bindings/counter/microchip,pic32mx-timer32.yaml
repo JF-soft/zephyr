@@ -1,0 +1,28 @@
+# Copyright (c) 2026 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  PIC32MX 32-bit synchronous timer pair (Timer2+Timer3 or Timer4+Timer5).
+  T32 is set in the even timer's TxCON; the even timer holds the low half
+  and the odd timer the high half of TMR and PR. A match raises TxIF of the
+  even timer. Enabling a pair is mutually exclusive with its two 16-bit
+  member timers (checked with BUILD_ASSERT).
+
+compatible: "microchip,pic32mx-timer32"
+
+include: [base.yaml]
+
+properties:
+  reg:
+    required: true
+    description: Register block of the even timer and its odd pair member.
+
+  interrupts:
+    required: true
+
+  prescaler:
+    type: int
+    default: 0
+    description: |
+      TCKPS<6:4> prescaler value (0..7), giving 1:1, 1:2, 1:4, 1:8, 1:16,
+      1:32, 1:64 or 1:256 (DS60001156K Register 14-1; there is no 1:128).

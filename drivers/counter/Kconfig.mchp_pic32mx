@@ -1,10 +1,20 @@
 # Copyright (c) 2026 Jonatan R. Fischer
 # SPDX-License-Identifier: Apache-2.0
 
-config COUNTER_MCHP_PIC32MX_TIMER25
-	bool "PIC32MX Timer2..Timer5 counter driver"
+config COUNTER_MCHP_PIC32MX_TIMER16
+	bool "PIC32MX 16-bit Timer2..Timer5 counter driver"
 	default y
-	depends on DT_HAS_MICROCHIP_PIC32MX_TIMER25_ENABLED
+	depends on DT_HAS_MICROCHIP_PIC32MX_TIMER16_ENABLED
 	help
-	  Enable the counter driver for PIC32MX Type B timers (Timer2 through
-	  Timer5). Timer1 is reserved for the system clock.
+	  Enable the 16-bit counter driver for PIC32MX Type B timers
+	  (Timer2 through Timer5). Timer1 is reserved for the system clock.
+	  PRx defines the top value and its match raises the top callback.
+
+config COUNTER_MCHP_PIC32MX_TIMER32
+	bool "PIC32MX 32-bit Timer23/Timer45 counter driver"
+	default y
+	depends on DT_HAS_MICROCHIP_PIC32MX_TIMER32_ENABLED
+	help
+	  Enable the 32-bit synchronous counter driver for PIC32MX timer pairs
+	  Timer2+Timer3 and Timer4+Timer5 (T32=1). Each pair is mutually
+	  exclusive with its two 16-bit member timers.

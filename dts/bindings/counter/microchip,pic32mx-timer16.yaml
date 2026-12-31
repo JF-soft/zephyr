@@ -2,11 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 
 description: |
-  PIC32MX Timer2..Timer5 (Type B) counter. PRx is both the top value and
-  the compare register, so an alarm and a top-value callback cannot be
-  active at the same time.
+  PIC32MX 16-bit Type B timer (Timer2..Timer5). PRx is the period/top value;
+  a match raises TxIF and invokes the top-value callback. Alarm channels are
+  not provided; Output Compare is a separate peripheral.
 
-compatible: "microchip,pic32mx-timer25"
+compatible: "microchip,pic32mx-timer16"
 
 include: [base.yaml]
 
