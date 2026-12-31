@@ -24,6 +24,7 @@
 #define PIC32MX_TIMER25_MAX_TOP    0xFFFFU
 
 struct mchp_pic32mx_timer25_config {
+	struct counter_config_info info;
 	uint32_t con;
 	uint32_t tmr;
 	uint32_t pr;
@@ -105,10 +106,12 @@ static int mchp_pic32mx_timer25_set_alarm(const struct device *dev, uint8_t chan
 	const struct mchp_pic32mx_timer25_config *cfg = dev->config;
 	struct mchp_pic32mx_timer25_data *data = dev->data;
 
-	if (chan_id != 0U || alarm_cfg->ticks > PIC32MX_TIMER25_MAX_TOP) {
+	if (chan_id != 0U || alarm_cfg->callback == NULL ||
+	    alarm_cfg->ticks > PIC32MX_TIMER25_MAX_TOP) {
 		return -EINVAL;
 	}
-	if (data->alarm_cfg.callback != NULL) {
+	if ((data->alarm_cfg.callback != NULL) ||
+	    (data->top_cfg.callback != NULL)) {
 		return -EBUSY;
 	}
 
@@ -142,6 +145,9 @@ static int mchp_pic32mx_timer25_set_top_value(const struct device *dev,
 
 	if (top_cfg->ticks > PIC32MX_TIMER25_MAX_TOP) {
 		return -EINVAL;
+	}
+	if ((top_cfg->flags & COUNTER_TOP_CFG_RESET_WHEN_LATE) != 0U) {
+		return -ENOTSUP;
 	}
 	if (data->alarm_cfg.callback != NULL) {
 		return -EBUSY;
@@ -179,7 +185,7 @@ static uint32_t mchp_pic32mx_timer25_get_freq(const struct device *dev)
 	return data->freq;
 }
 
-static const struct counter_driver_api mchp_pic32mx_timer25_api = {
+static DEVICE_API(counter, mchp_pic32mx_timer25_api) = {
 	.start = mchp_pic32mx_timer25_start,
 	.stop = mchp_pic32mx_timer25_stop,
 	.get_value = mchp_pic32mx_timer25_get_value,
@@ -240,6 +246,12 @@ static int mchp_pic32mx_timer25_init_common(const struct device *dev)
 	}									\
 										\
 	static const struct mchp_pic32mx_timer25_config config_##inst = {	\
+		.info = {						\
+			.freq = 0U,					\
+			.max_top_value = PIC32MX_TIMER25_MAX_TOP,	\
+			.flags = COUNTER_CONFIG_INFO_COUNT_UP,		\
+			.channels = 1U,					\
+		},							\
 		.con = DT_INST_REG_ADDR(inst),					\
 		.tmr = DT_INST_REG_ADDR(inst) + PIC32MX_TIMER25_TMR_OFFSET,	\
 		.pr = DT_INST_REG_ADDR(inst) + PIC32MX_TIMER25_PR_OFFSET,	\
