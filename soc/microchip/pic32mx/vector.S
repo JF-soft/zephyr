@@ -45,16 +45,23 @@ pic32mx_gen_excpt:
 
 /* PIC32MX EIC multi-vector table: EBASE (0x9D000000) + 0x200 + vec * 32.
  * Matches Microchip's _vector_spacing = 1 (32 bytes per vector) and the
- * getting-started project linker script. Every vector jumps to the GCC
- * __attribute__((interrupt)) dispatcher (same prologue as __ISR in
- * getting-started/interrupt.h); INTSTAT.VEC selects the Zephyr ISR. */
+ * getting-started project linker script. Each vector loads its own vector
+ * number into a0 before jumping to __isr_vec, so isr.S receives the Zephyr
+ * IRQ number without reading INTSTAT.VEC (only defined in single-vector mode,
+ * DS60001156K Register 7-2 Note 1). */
 .section .eic_vectors, "ax", @progbits
 pic32mx_eic_vectors:
 	.set noreorder
-	.rept 64
+	.macro PIC32MX_EIC_VECTOR num
+	addiu a0, zero, \num
 	j __isr_vec
 	nop
-	.fill 6, 4, 0
+	.fill 5, 4, 0
+	.endm
+	.set vec, 0
+	.rept 64
+	PIC32MX_EIC_VECTOR vec
+	.set vec, vec + 1
 	.endr
 	.set reorder
 

@@ -6,14 +6,13 @@
 #ifndef ZEPHYR_SOC_MICROCHIP_PIC32MX_SOC_ISR_H_
 #define ZEPHYR_SOC_MICROCHIP_PIC32MX_SOC_ISR_H_
 
-/* Read the EIC interrupt vector presented by the PIC32MX interrupt
- * controller (INTSTAT.VEC, DS60001108H Register 8-3). Uses tmp to hold
- * the INTSTAT address and its loaded value, leaving reg with VEC<5:0>.
+/* The EIC vector table in vector.S loads the vector number into a0 before
+ * jumping to __isr_vec, so the Zephyr IRQ number is already in \reg.
+ * INTSTAT.VEC is only valid in single-vector mode (DS60001156K Register 7-2,
+ * Note 1); do not read it in MVEC mode.
  */
 .macro SOC_IRQ_VECTOR reg, tmp
-	la	\tmp, 0xbf881010	/* INTSTAT */
-	lw	\tmp, 0(\tmp)
-	andi	\reg, \tmp, 0x3f	/* VEC */
+	/* \reg already holds the EIC vector number from vector.S. */
 .endm
 
 #endif /* ZEPHYR_SOC_MICROCHIP_PIC32MX_SOC_ISR_H_ */

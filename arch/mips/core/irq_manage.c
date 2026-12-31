@@ -9,6 +9,11 @@
 #include <zephyr/kernel.h>
 #include <kswap.h>
 #include <zephyr/logging/log.h>
+
+#ifdef CONFIG_MIPS_EIC
+#include <pic32mx_irq.h>
+#endif
+
 LOG_MODULE_DECLARE(os, CONFIG_KERNEL_LOG_LEVEL);
 
 
@@ -31,21 +36,27 @@ FUNC_NORETURN void z_irq_spurious(const void *unused)
 /* In EIC mode Status[15:10] is IPL (current priority level), not IM7:IM0.
  * Writing ST0_IP0 << irq there would raise IPL and mask the interrupt
  * instead of enabling it. Interrupt sources are gated by IECx registers
- * and Status.IPL must stay 0 for all priorities to be accepted. */
+ * and Status.IPL must stay 0 for all priorities to be accepted. The Zephyr
+ * IRQ number is the EIC vector number (0..48 on PIC32MX795F512L).
+ */
 void arch_irq_enable(unsigned int irq)
 {
-	ARG_UNUSED(irq);
+	pic32mx_irq_enable(irq);
 }
 
 void arch_irq_disable(unsigned int irq)
 {
-	ARG_UNUSED(irq);
+	pic32mx_irq_disable(irq);
 }
 
 int arch_irq_is_enabled(unsigned int irq)
 {
-	ARG_UNUSED(irq);
-	return 1;
+	return pic32mx_irq_is_enabled(irq);
+}
+
+int z_mips_eic_irq_set_priority(unsigned int irq, unsigned int priority)
+{
+	return pic32mx_irq_set_priority(irq, priority);
 }
 #else
 void arch_irq_enable(unsigned int irq)
@@ -161,8 +172,16 @@ int arch_irq_connect_dynamic(unsigned int irq, unsigned int priority,
 			     void (*routine)(const void *parameter),
 			     const void *parameter, uint32_t flags)
 {
-	ARG_UNUSED(flags);
+#ifdef CONFIG_MIPS_EIC
+	int ret = z_mips_eic_irq_set_priority(irq, priority);
+
+	if (ret != 0) {
+		return ret;
+	}
+#else
 	ARG_UNUSED(priority);
+#endif
+	ARG_UNUSED(flags);
 
 	z_isr_install(irq, routine, parameter);
 	return irq;

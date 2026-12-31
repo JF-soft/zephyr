@@ -48,6 +48,9 @@ extern "C" {
 void arch_irq_enable(unsigned int irq);
 void arch_irq_disable(unsigned int irq);
 int arch_irq_is_enabled(unsigned int irq);
+#ifdef CONFIG_MIPS_EIC
+int z_mips_eic_irq_set_priority(unsigned int irq, unsigned int priority);
+#endif
 void z_irq_spurious(const void *unused);
 
 /**
@@ -64,10 +67,21 @@ void z_irq_spurious(const void *unused);
  * @return The vector assigned to this interrupt
  */
 
+#ifdef CONFIG_MIPS_EIC
+/* EIC sources are gated by IECx and prioritized in IPCx; the priority
+ * argument of IRQ_CONNECT() must be programmed into the IPCx field.
+ */
+#define ARCH_IRQ_CONNECT(irq_p, priority_p, isr_p, isr_param_p, flags_p) \
+	{								 \
+		Z_ISR_DECLARE(irq_p, 0, isr_p, isr_param_p);		 \
+		(void)z_mips_eic_irq_set_priority(irq_p, priority_p);	 \
+	}
+#else
 #define ARCH_IRQ_CONNECT(irq_p, priority_p, isr_p, isr_param_p, flags_p) \
 	{								 \
 		Z_ISR_DECLARE(irq_p, 0, isr_p, isr_param_p);		 \
 	}
+#endif
 
 static ALWAYS_INLINE unsigned int arch_irq_lock(void)
 {

@@ -20,6 +20,7 @@ zephyr_ld_options(
 zephyr_include_directories(${CMAKE_CURRENT_SOURCE_DIR})
 
 zephyr_sources(vector.S)
+zephyr_sources_ifdef(CONFIG_MIPS_EIC pic32mx_irq.c)
 zephyr_sources_ifdef(CONFIG_SOC_PREP_HOOK soc.c)
 
 if(CONFIG_PIC32MX_USB_CDC_CONSOLE)
