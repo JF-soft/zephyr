@@ -47,7 +47,7 @@
 		timer1: timer@bf800600 {
 			reg = <0xbf800600 0x24>;
 			interrupt-parent = <&eic>;
-			interrupts = <4 2>;
+			interrupts = <4 1>;
 			status = "okay";
 		};
 
@@ -55,7 +55,7 @@
 			compatible = "microchip,pic32mx-timer25";
 			reg = <0xbf800800 0x24>;
 			interrupt-parent = <&eic>;
-			interrupts = <8 1>;
+			interrupts = <8 2>;
 			status = "disabled";
 		};
 
@@ -63,7 +63,7 @@
 			compatible = "microchip,pic32mx-timer25";
 			reg = <0xbf800a00 0x24>;
 			interrupt-parent = <&eic>;
-			interrupts = <12 1>;
+			interrupts = <12 2>;
 			status = "disabled";
 		};
 
@@ -71,7 +71,7 @@
 			compatible = "microchip,pic32mx-timer25";
 			reg = <0xbf800c00 0x24>;
 			interrupt-parent = <&eic>;
-			interrupts = <16 1>;
+			interrupts = <16 2>;
 			status = "disabled";
 		};
 
@@ -79,7 +79,7 @@
 			compatible = "microchip,pic32mx-timer25";
 			reg = <0xbf800e00 0x24>;
 			interrupt-parent = <&eic>;
-			interrupts = <20 1>;
+			interrupts = <20 2>;
 			status = "disabled";
 		};
 
@@ -155,7 +155,7 @@
 			compatible = "microchip,pic32mx-usb";
 			reg = <0xbf885000 0x400>; /* U1OTGIR..U1EP* */
 			interrupt-parent = <&eic>;
-			interrupts = <45 2>;
+			interrupts = <45 3>;
 			status = "disabled";
 		};
 
@@ -163,7 +163,7 @@
 			compatible = "microchip,pic32mx-eth";
 			reg = <0xbf889000 0x300>; /* ETHCON1..EMAC1SA* */
 			interrupt-parent = <&eic>;
-			interrupts = <48 2>;
+			interrupts = <48 3>;
 			phy-handle = <&phy0>;
 			status = "okay";
 		};

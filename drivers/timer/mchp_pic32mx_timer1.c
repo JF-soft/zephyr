@@ -26,8 +26,8 @@ BUILD_ASSERT(DT_NODE_HAS_STATUS(TIMER1_NODE, okay),
 	     "Timer1 systick must stay enabled");
 BUILD_ASSERT(DT_IRQN(TIMER1_NODE) == 4,
 	     "Timer1 systick must use EIC vector 4");
-BUILD_ASSERT(DT_IRQ_BY_IDX(TIMER1_NODE, 0, priority) == 2,
-	     "Timer1 systick priority must be 2");
+BUILD_ASSERT(DT_IRQ_BY_IDX(TIMER1_NODE, 0, priority) == 1,
+	     "Timer1 systick priority must be 1");
 
 /* The M4K CP0 Count increments every other SYSCLK cycle, independent of
  * PBDIV (DS61113C 2.2.3). PBCLK is SYSCLK / (1 << PBDIV<20:19>)

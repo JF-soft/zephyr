@@ -1,7 +1,12 @@
 # Copyright (c) 2026 Jonatan R. Fischer
 # SPDX-License-Identifier: Apache-2.0
 
-description: PIC32MX External Interrupt Controller (EIC)
+description: |
+  PIC32MX External Interrupt Controller (EIC). The first interrupt cell is
+  the EIC Vector Number (DS60001156K Table 7-1), not the Microchip IRQ
+  Number. The second cell is the hardware priority 0..7: 0 disables the
+  interrupt, 1 is the lowest and 7 the highest (DS60001108H Register 8-4).
+  Higher numbers preempt lower ones.
 
 compatible: "microchip,pic32mx-eic"
 
