@@ -16,20 +16,39 @@
 
 #define PIC32MX_REG(addr)     (*(volatile uint32_t *)(addr))
 
-/* Interrupt controller (DS61108E, NuttX pic32mx_int.h).
+/* Interrupt controller (DS60001156K §7, DS61108E §8, NuttX pic32mx_int.h).
  * Use full absolute addresses: MIPS GCC folds BASE + large offset expressions
- * into a truncated 16-bit immediate in volatilestore instructions.
+ * into a truncated 16-bit immediate in volatile store instructions.
+ * IFSn at 0xBF881030 + n*0x10, IECn at +0x60, IPCn at +0x90; CLR is +0x4,
+ * SET is +0x8.
  */
+#define PIC32MX_INTCON        0xBF881000U
+#define PIC32MX_INTCONSET     0xBF881008U
+#define PIC32MX_INTSTAT       0xBF881010U
+
 #define PIC32MX_IFS0          0xBF881030U
 #define PIC32MX_IFS0CLR       0xBF881034U
+#define PIC32MX_IFS0SET       0xBF881038U
 #define PIC32MX_IFS1          0xBF881040U
 #define PIC32MX_IFS1CLR       0xBF881044U
+#define PIC32MX_IFS1SET       0xBF881048U
+#define PIC32MX_IFS2          0xBF881050U
+#define PIC32MX_IFS2CLR       0xBF881054U
+#define PIC32MX_IFS2SET       0xBF881058U
+
 #define PIC32MX_IEC0          0xBF881060U
-#define PIC32MX_IEC0SET       0xBF881068U
 #define PIC32MX_IEC0CLR       0xBF881064U
+#define PIC32MX_IEC0SET       0xBF881068U
 #define PIC32MX_IEC1          0xBF881070U
 #define PIC32MX_IEC1CLR       0xBF881074U
 #define PIC32MX_IEC1SET       0xBF881078U
+#define PIC32MX_IEC2          0xBF881080U
+#define PIC32MX_IEC2CLR       0xBF881084U
+#define PIC32MX_IEC2SET       0xBF881088U
+
+#define PIC32MX_IPC0          0xBF881090U
+#define PIC32MX_IPC0CLR       0xBF881094U
+#define PIC32MX_IPC0SET       0xBF881098U
 #define PIC32MX_IPC1          0xBF8810A0U
 #define PIC32MX_IPC1CLR       0xBF8810A4U
 #define PIC32MX_IPC1SET       0xBF8810A8U
@@ -45,16 +64,36 @@
 #define PIC32MX_IPC5          0xBF8810E0U
 #define PIC32MX_IPC5CLR       0xBF8810E4U
 #define PIC32MX_IPC5SET       0xBF8810E8U
-
-/* IPC priority is bits <4:2> of the first 8-bit field in each IPCn. */
-#define PIC32MX_IPC_PRIO_SHIFT 2
-#define PIC32MX_IPC_PRIO_MASK  (0x7U << PIC32MX_IPC_PRIO_SHIFT)
+#define PIC32MX_IPC6          0xBF8810F0U
+#define PIC32MX_IPC6CLR       0xBF8810F4U
+#define PIC32MX_IPC6SET       0xBF8810F8U
+#define PIC32MX_IPC7          0xBF881100U
+#define PIC32MX_IPC7CLR       0xBF881104U
+#define PIC32MX_IPC7SET       0xBF881108U
+#define PIC32MX_IPC8          0xBF881110U
+#define PIC32MX_IPC8CLR       0xBF881114U
+#define PIC32MX_IPC8SET       0xBF881118U
+#define PIC32MX_IPC9          0xBF881120U
+#define PIC32MX_IPC9CLR       0xBF881124U
+#define PIC32MX_IPC9SET       0xBF881128U
+#define PIC32MX_IPC10         0xBF881130U
+#define PIC32MX_IPC10CLR      0xBF881134U
+#define PIC32MX_IPC10SET      0xBF881138U
 #define PIC32MX_IPC11         0xBF881140U
 #define PIC32MX_IPC11CLR      0xBF881144U
 #define PIC32MX_IPC11SET      0xBF881148U
 #define PIC32MX_IPC12         0xBF881150U
 #define PIC32MX_IPC12CLR      0xBF881154U
 #define PIC32MX_IPC12SET      0xBF881158U
+
+/* Each IPCn holds four 8-bit priority/subpriority fields; priority is
+ * bits <4:2> of the field for vector (n - 1) * 4 .. n * 4 - 1.
+ */
+#define PIC32MX_IPC_FIELD_SHIFT 8
+#define PIC32MX_IPC_PRIO_SHIFT 2
+#define PIC32MX_IPC_PRIO_MASK  (0x7U << PIC32MX_IPC_PRIO_SHIFT)
+#define PIC32MX_IPC_PRIO_SHIFT_FOR(vec) \
+	(((vec) % 4U) * PIC32MX_IPC_FIELD_SHIFT + PIC32MX_IPC_PRIO_SHIFT)
 
 /* Oscillator control (DS61112F Register 6-1). */
 #define PIC32MX_OSCCON          0xBF80F000U
