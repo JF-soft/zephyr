@@ -4,8 +4,8 @@
  *
  * PIC32MX 32-bit synchronous timer counter (Timer23 or Timer45). Pairing is
  * selected by T32 in the even TxCON; the even timer holds the low half, the
- * odd timer the high half, and TxIF of the even timer signals PR match.
- * Register facts: DS60001156K Section 14, Figure 14-2.
+ * odd timer the high half, and TyIF of the odd timer signals PR match
+ * (DS60001156K Figure 14-2).
  */
 
 #define DT_DRV_COMPAT microchip_pic32mx_timer32
@@ -76,8 +76,9 @@ static int mchp_pic32mx_timer32_stop(const struct device *dev)
 	return 0;
 }
 
-/* Write the high half before the low half so the 16-bit peripheral bus does
- * not observe a stale intermediate 32-bit counter/period value.
+/* On the 16-bit peripheral bus, writing the high half first and the low half
+ * last commits the 32-bit value; reading the low half first latches the high
+ * half for a consistent read.
  */
 static void mchp_pic32mx_timer32_write_pair(uint32_t high_reg, uint32_t low_reg,
 					    uint32_t value)
@@ -89,7 +90,9 @@ static void mchp_pic32mx_timer32_write_pair(uint32_t high_reg, uint32_t low_reg,
 static uint32_t mchp_pic32mx_timer32_read_pair(uint32_t high_reg,
 					       uint32_t low_reg)
 {
-	return (PIC32MX_REG(high_reg) << 16) | PIC32MX_REG(low_reg);
+	uint32_t low = PIC32MX_REG(low_reg);
+
+	return (PIC32MX_REG(high_reg) << 16) | low;
 }
 
 static int mchp_pic32mx_timer32_get_value(const struct device *dev,
@@ -188,8 +191,10 @@ static int mchp_pic32mx_timer32_init_common(const struct device *dev)
 	const struct mchp_pic32mx_timer32_config *cfg = dev->config;
 	struct mchp_pic32mx_timer32_data *data = dev->data;
 
-	/* Timer23 uses TxIF (vector 8), Timer45 uses TxIF (vector 16). */
-	if ((cfg->irq != 8U) && (cfg->irq != 16U)) {
+	/* In 32-bit mode the odd timer's TyIF signals PR match: T3IF (12)
+	 * for Timer23, T5IF (20) for Timer45 (DS60001156K Figure 14-2).
+	 */
+	if ((cfg->irq != 12U) && (cfg->irq != 20U)) {
 		return -EINVAL;
 	}
 	if (cfg->prescaler >= ARRAY_SIZE(pic32mx_timer_prescalers)) {

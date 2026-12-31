@@ -90,7 +90,7 @@
 			compatible = "microchip,pic32mx-timer32";
 			reg = <0xbf800800 0x400>;
 			interrupt-parent = <&eic>;
-			interrupts = <8 2>;
+			interrupts = <12 2>; /* T3IF in 32-bit mode */
 			status = "disabled";
 		};
 
@@ -98,7 +98,7 @@
 			compatible = "microchip,pic32mx-timer32";
 			reg = <0xbf800c00 0x400>;
 			interrupt-parent = <&eic>;
-			interrupts = <16 2>;
+			interrupts = <20 2>; /* T5IF in 32-bit mode */
 			status = "disabled";
 		};
 

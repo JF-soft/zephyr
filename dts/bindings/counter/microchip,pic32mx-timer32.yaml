@@ -4,8 +4,9 @@
 description: |
   PIC32MX 32-bit synchronous timer pair (Timer2+Timer3 or Timer4+Timer5).
   T32 is set in the even timer's TxCON; the even timer holds the low half
-  and the odd timer the high half of TMR and PR. A match raises TxIF of the
-  even timer. Enabling a pair is mutually exclusive with its two 16-bit
+  and the odd timer the high half of TMR and PR. A match raises TyIF of the
+  odd timer (DS60001156K Figure 14-2). Enabling a pair is mutually exclusive
+  with its two 16-bit
   member timers (checked with BUILD_ASSERT).
 
 compatible: "microchip,pic32mx-timer32"
