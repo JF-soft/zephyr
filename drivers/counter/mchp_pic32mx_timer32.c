@@ -63,7 +63,7 @@ static int mchp_pic32mx_timer32_start(const struct device *dev)
 {
 	const struct mchp_pic32mx_timer32_config *cfg = dev->config;
 
-	PIC32MX_REG(cfg->con + PIC32MX_TIMER32_CON_CLR) = TXCON_ON;
+	PIC32MX_REG(cfg->con + PIC32MX_TIMER32_CON_SET) = TXCON_ON;
 	return 0;
 }
 
@@ -71,7 +71,7 @@ static int mchp_pic32mx_timer32_stop(const struct device *dev)
 {
 	const struct mchp_pic32mx_timer32_config *cfg = dev->config;
 
-	PIC32MX_REG(cfg->con + PIC32MX_TIMER32_CON_SET) = TXCON_ON;
+	PIC32MX_REG(cfg->con + PIC32MX_TIMER32_CON_CLR) = TXCON_ON;
 	return 0;
 }
 
