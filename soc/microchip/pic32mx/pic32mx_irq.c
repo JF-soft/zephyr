@@ -13,6 +13,9 @@
 #include <pic32mx_irq.h>
 #include <pic32mx_regs.h>
 
+/* INTSTAT.VEC<5:0> limits the EIC vector number to 64. */
+BUILD_ASSERT(CONFIG_NUM_IRQS <= 64, "PIC32MX EIC supports at most 64 vectors");
+
 /* IEC bit mask for each EIC vector, 0..25 in IEC0 and 26..48 in IEC1.
  * Sources sharing one vector (e.g. SPI1E/RX/TX at vector 23) occupy
  * consecutive bits in the same register and belong to the same Zephyr IRQ.

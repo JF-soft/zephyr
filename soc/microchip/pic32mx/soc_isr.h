@@ -6,13 +6,19 @@
 #ifndef ZEPHYR_SOC_MICROCHIP_PIC32MX_SOC_ISR_H_
 #define ZEPHYR_SOC_MICROCHIP_PIC32MX_SOC_ISR_H_
 
-/* The EIC vector table in vector.S loads the vector number into a0 before
- * jumping to __isr_vec, so the Zephyr IRQ number is already in \reg.
- * INTSTAT.VEC is only valid in single-vector mode (DS60001156K Register 7-2,
- * Note 1); do not read it in MVEC mode.
+/* Read the EIC interrupt vector presented by the PIC32MX interrupt
+ * controller (INTSTAT.VEC<5:0>, DS60001156K Register 7-2). DS61108E
+ * recommends INTSTAT.VEC for single-vector mode, but on MX795F512L it
+ * returns the active vector in multi-vector mode as well (verified with
+ * USB, Ethernet, Timer1 and nested timers). isr.S calls this macro after
+ * STORE_CALLER_SAVED(), so the interrupted thread's a0 is preserved;
+ * loading a vector number earlier in vector.S would corrupt that ESF slot
+ * and break the interrupted thread on eret.
  */
 .macro SOC_IRQ_VECTOR reg, tmp
-	/* \reg already holds the EIC vector number from vector.S. */
+	la	\tmp, 0xbf881010	/* INTSTAT */
+	lw	\tmp, 0(\tmp)
+	andi	\reg, \tmp, 0x3f	/* VEC */
 .endm
 
 #endif /* ZEPHYR_SOC_MICROCHIP_PIC32MX_SOC_ISR_H_ */
