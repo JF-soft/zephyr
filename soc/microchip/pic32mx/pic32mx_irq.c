@@ -102,7 +102,8 @@ int pic32mx_irq_set_priority(unsigned int vector, unsigned int priority)
 	uint32_t mask;
 	uint32_t idx;
 
-	if ((vector >= PIC32MX_NUM_VECTORS) || (priority > PIC32MX_MAX_IPC_PRIO)) {
+	if ((vector >= PIC32MX_NUM_VECTORS) || (priority == 0U) ||
+	    (priority > PIC32MX_MAX_IPC_PRIO)) {
 		return -EINVAL;
 	}
 

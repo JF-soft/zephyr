@@ -73,6 +73,8 @@ void z_irq_spurious(const void *unused);
  */
 #define ARCH_IRQ_CONNECT(irq_p, priority_p, isr_p, isr_param_p, flags_p) \
 	{								 \
+		BUILD_ASSERT((priority_p) >= 1 && (priority_p) <= 7,	 \
+			     "EIC IRQ priority must be 1..7");		 \
 		Z_ISR_DECLARE(irq_p, 0, isr_p, isr_param_p);		 \
 		(void)z_mips_eic_irq_set_priority(irq_p, priority_p);	 \
 	}
