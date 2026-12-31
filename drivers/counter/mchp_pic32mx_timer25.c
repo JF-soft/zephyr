@@ -231,7 +231,14 @@ static int mchp_pic32mx_timer25_init_common(const struct device *dev)
 	PIC32MX_REG(cfg->pr) = PIC32MX_TIMER25_MAX_TOP;
 	PIC32MX_REG(cfg->con) = cfg->prescaler << TXCON_TCKPS_SHIFT;
 
-	data->freq = pbclk_freq >> cfg->prescaler;
+	/* DS60001156K Figure 14-1 and Register 14-1: TCKPS 0..6 divide
+	 * by 1..64 (powers of two), while 7 divides by 256 (no 1:128).
+	 */
+	static const uint32_t prescalers[] = {
+		1U, 2U, 4U, 8U, 16U, 32U, 64U, 256U
+	};
+
+	data->freq = pbclk_freq / prescalers[cfg->prescaler];
 	return 0;
 }
 

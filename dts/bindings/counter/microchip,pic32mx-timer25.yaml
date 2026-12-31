@@ -18,4 +18,5 @@ properties:
     type: int
     default: 0
     description: |
-      TCKPS<6:4> prescaler exponent (0..7), giving 1:1 through 1:256.
+      TCKPS<6:4> prescaler value (0..7), giving 1:1, 1:2, 1:4, 1:8, 1:16,
+      1:32, 1:64 or 1:256 (DS60001156K Register 14-1; there is no 1:128).
