@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 
 config MCHP_PIC32MX_TIMER1
-	bool "PIC32MX Timer1 system clock"
+	bool
+	default y
 	depends on SOC_FAMILY_MICROCHIP_PIC32MX
 	help
 	  Periodic system clock driven by PIC32MX Timer1 (vector 4, EIC

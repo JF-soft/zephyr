@@ -10,6 +10,7 @@
 #include <stdarg.h>
 
 #include <zephyr/arch/exception.h>
+#include <zephyr/devicetree.h>
 #include <zephyr/kernel.h>
 #include <zephyr/init.h>
 #include <zephyr/irq.h>
@@ -24,7 +25,7 @@
 #define CDC_RING_SIZE 1024
 #define CDC_EP        2 /* CDC ACM bulk IN/OUT data endpoint */
 
-#define USB_VEC       45
+#define USB_NODE      DT_NODELABEL(usb)
 
 static uint8_t cdc_ring[CDC_RING_SIZE];
 static uint16_t cdc_head;
@@ -153,13 +154,13 @@ static int pic32mx_cdc_putchar(int c)
 
 static int pic32mx_cdc_console_init(void)
 {
-	IRQ_CONNECT(USB_VEC, 0, usb_isr, NULL, 0);
+	IRQ_CONNECT(DT_IRQN(USB_NODE),
+		    DT_IRQ_BY_IDX(USB_NODE, 0, priority),
+		    usb_isr, NULL, 0);
 
-	PIC32MX_REG(PIC32MX_IPC11CLR) = PIC32MX_USB_IP_MASK;
-	PIC32MX_REG(PIC32MX_IPC11SET) = 2U << PIC32MX_USB_IP_SHIFT;
 	PIC32MX_REG(PIC32MX_IFS1CLR) = PIC32MX_USB_IF;
-	usb_init();		/* enables IEC1.USBIE with USB_USE_INTERRUPTS */
-	PIC32MX_REG(PIC32MX_IEC1SET) = PIC32MX_USB_IF;
+	usb_init();		/* configures USB and IEC1.USBIE */
+	irq_enable(DT_IRQN(USB_NODE));
 	__printk_hook_install(pic32mx_cdc_putchar);
 #ifdef CONFIG_EXCEPTION_DUMP_HOOK
 	arch_exception_set_dump_hook(pic32mx_exception_dump_hook, NULL);

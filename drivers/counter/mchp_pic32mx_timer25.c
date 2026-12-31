@@ -23,21 +23,12 @@
 #define PIC32MX_TIMER25_CON_SET    0x8U
 #define PIC32MX_TIMER25_MAX_TOP    0xFFFFU
 
-/* IPC2..IPC5 hold the first 8-bit priority/subpriority field of T2..T5. */
-#define PIC32MX_IPC_FOR_IRQ(irq) \
-	(PIC32MX_IPC1 + (((irq) / 4U) - 1U) * 0x10U)
-
 struct mchp_pic32mx_timer25_config {
 	uint32_t con;
 	uint32_t tmr;
 	uint32_t pr;
 	uint32_t ifs_clr;
-	uint32_t iec_set;
-	uint32_t iec_clr;
-	uint32_t ipc_clr;
-	uint32_t ipc_set;
 	uint8_t irq;
-	uint8_t priority;
 	uint8_t prescaler;
 };
 
@@ -125,7 +116,7 @@ static int mchp_pic32mx_timer25_set_alarm(const struct device *dev, uint8_t chan
 	PIC32MX_REG(cfg->ifs_clr) = BIT(cfg->irq);
 	PIC32MX_REG(cfg->pr) = alarm_cfg->ticks;
 	data->alarm_cfg = *alarm_cfg;
-	PIC32MX_REG(cfg->iec_set) = BIT(cfg->irq);
+	irq_enable(cfg->irq);
 	return 0;
 }
 
@@ -137,7 +128,7 @@ static int mchp_pic32mx_timer25_cancel_alarm(const struct device *dev, uint8_t c
 	if (chan_id != 0U) {
 		return -EINVAL;
 	}
-	PIC32MX_REG(cfg->iec_clr) = BIT(cfg->irq);
+	irq_disable(cfg->irq);
 	PIC32MX_REG(cfg->ifs_clr) = BIT(cfg->irq);
 	data->alarm_cfg.callback = NULL;
 	return 0;
@@ -160,9 +151,9 @@ static int mchp_pic32mx_timer25_set_top_value(const struct device *dev,
 	PIC32MX_REG(cfg->pr) = top_cfg->ticks;
 	data->top_cfg = *top_cfg;
 	if (top_cfg->callback != NULL) {
-		PIC32MX_REG(cfg->iec_set) = BIT(cfg->irq);
+		irq_enable(cfg->irq);
 	} else {
-		PIC32MX_REG(cfg->iec_clr) = BIT(cfg->irq);
+		irq_disable(cfg->irq);
 	}
 	return 0;
 }
@@ -217,16 +208,13 @@ static int mchp_pic32mx_timer25_init_common(const struct device *dev)
 	    (cfg->irq != 16U) && (cfg->irq != 20U)) {
 		return -EINVAL;
 	}
-	if ((cfg->priority > 7U) || (cfg->prescaler > 7U)) {
+	if (cfg->prescaler > 7U) {
 		return -EINVAL;
 	}
 
 	PIC32MX_REG(cfg->con + PIC32MX_TIMER25_CON_CLR) = TXCON_ON;
-	PIC32MX_REG(cfg->iec_clr) = BIT(cfg->irq);
+	irq_disable(cfg->irq);
 	PIC32MX_REG(cfg->ifs_clr) = BIT(cfg->irq);
-	PIC32MX_REG(cfg->ipc_clr) = PIC32MX_IPC_PRIO_MASK;
-	PIC32MX_REG(cfg->ipc_set) = (cfg->priority << PIC32MX_IPC_PRIO_SHIFT) &
-				    PIC32MX_IPC_PRIO_MASK;
 	PIC32MX_REG(cfg->tmr) = 0;
 	PIC32MX_REG(cfg->pr) = PIC32MX_TIMER25_MAX_TOP;
 	PIC32MX_REG(cfg->con) = cfg->prescaler << TXCON_TCKPS_SHIFT;
@@ -245,7 +233,8 @@ static int mchp_pic32mx_timer25_init_common(const struct device *dev)
 #define MCHP_PIC32MX_TIMER25_INIT(inst)						\
 	static int mchp_pic32mx_timer25_init_##inst(const struct device *dev)	\
 	{									\
-		IRQ_CONNECT(DT_INST_IRQN(inst), 0,				\
+		IRQ_CONNECT(DT_INST_IRQN(inst),				\
+			    DT_INST_IRQ_BY_IDX(inst, 0, priority),	\
 			    mchp_pic32mx_timer25_isr, DEVICE_DT_INST_GET(inst), 0); \
 		return mchp_pic32mx_timer25_init_common(dev);			\
 	}									\
@@ -255,12 +244,7 @@ static int mchp_pic32mx_timer25_init_common(const struct device *dev)
 		.tmr = DT_INST_REG_ADDR(inst) + PIC32MX_TIMER25_TMR_OFFSET,	\
 		.pr = DT_INST_REG_ADDR(inst) + PIC32MX_TIMER25_PR_OFFSET,	\
 		.ifs_clr = PIC32MX_IFS0CLR,					\
-		.iec_set = PIC32MX_IEC0SET,					\
-		.iec_clr = PIC32MX_IEC0CLR,					\
-		.ipc_clr = PIC32MX_IPC_FOR_IRQ(DT_INST_IRQN(inst)) + 0x4U,	\
-		.ipc_set = PIC32MX_IPC_FOR_IRQ(DT_INST_IRQN(inst)) + 0x8U,	\
 		.irq = DT_INST_IRQN(inst),					\
-		.priority = DT_INST_IRQ_BY_IDX(inst, 0, priority),		\
 		.prescaler = DT_INST_PROP(inst, prescaler),			\
 	};									\
 										\

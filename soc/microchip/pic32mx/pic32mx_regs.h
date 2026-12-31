@@ -125,14 +125,10 @@
 
 #ifdef CONFIG_PIC32MX_HAS_USB_OTG
 #define PIC32MX_USB_IF        BIT(25) /* IFS1<25> / IEC1<25>, EIC vector 45 */
-#define PIC32MX_USB_IP_SHIFT  10     /* IPC11<12:10> */
-#define PIC32MX_USB_IP_MASK   (0x7U << PIC32MX_USB_IP_SHIFT)
 #endif
 
 #ifdef CONFIG_PIC32MX_HAS_ETH
 #define PIC32MX_ETH_IF        BIT(28) /* IFS1<28> / IEC1<28>, EIC vector 48 */
-#define PIC32MX_ETH_IP_SHIFT  2      /* IPC12<4:2> */
-#define PIC32MX_ETH_IP_MASK   (0x7U << PIC32MX_ETH_IP_SHIFT)
 
 /* Ethernet controller (DS61155A Table 35-1, offsets from 0xBF889000) */
 #define PIC32MX_ETH_BASE      0xBF889000U

@@ -9,6 +9,7 @@
  */
 
 #include <zephyr/kernel.h>
+#include <zephyr/devicetree.h>
 #include <zephyr/drivers/timer/system_timer.h>
 #include <zephyr/irq.h>
 
@@ -16,7 +17,17 @@
 
 #include "mips_cp0_timer.h"
 
-#define PIC32MX_TIMER1_IRQ 4
+#define TIMER1_NODE DT_CHOSEN(zephyr_system_timer)
+
+/* Timer1 is the fixed RTOS systick, not a user-configurable device. */
+BUILD_ASSERT(DT_SAME_NODE(TIMER1_NODE, DT_NODELABEL(timer1)),
+	     "zephyr,system-timer must be Timer1");
+BUILD_ASSERT(DT_NODE_HAS_STATUS(TIMER1_NODE, okay),
+	     "Timer1 systick must stay enabled");
+BUILD_ASSERT(DT_IRQN(TIMER1_NODE) == 4,
+	     "Timer1 systick must use EIC vector 4");
+BUILD_ASSERT(DT_IRQ_BY_IDX(TIMER1_NODE, 0, priority) == 2,
+	     "Timer1 systick priority must be 2");
 
 /* The M4K CP0 Count increments every other SYSCLK cycle, independent of
  * PBDIV (DS61113C 2.2.3). PBCLK is SYSCLK / (1 << PBDIV<20:19>)
@@ -90,18 +101,18 @@ static int sys_clock_driver_init(void)
 		CODE_UNREACHABLE;
 	}
 
-	IRQ_CONNECT(PIC32MX_TIMER1_IRQ, 0, timer1_isr, NULL, 0);
+	IRQ_CONNECT(DT_IRQN(TIMER1_NODE),
+		    DT_IRQ_BY_IDX(TIMER1_NODE, 0, priority),
+		    timer1_isr, NULL, 0);
 
 	PIC32MX_REG(PIC32MX_T1CON) = 0;
 	PIC32MX_REG(PIC32MX_TMR1) = 0;
 	PIC32MX_REG(PIC32MX_PR1) = (pb_cyc_per_tick >> tckps_shifts[tckps]) - 1U;
-	PIC32MX_REG(PIC32MX_IPC1SET) = 2U << PIC32MX_IPC_PRIO_SHIFT; /* T1IP = 2 */
 	PIC32MX_REG(PIC32MX_IFS0CLR) = T1IF;
-	PIC32MX_REG(PIC32MX_IEC0SET) = T1IF;       /* T1IE */
 
 	last_cycle = mips_cp0_count();
 	PIC32MX_REG(PIC32MX_T1CON) = T1CON_ON | (tckps << T1CON_TCKPS_SHIFT);
-	irq_enable(PIC32MX_TIMER1_IRQ);
+	irq_enable(DT_IRQN(TIMER1_NODE));
 
 	return 0;
 }

@@ -25,7 +25,6 @@
 #include <zephyr/logging/log.h>
 LOG_MODULE_REGISTER(LOG_MODULE_NAME);
 
-#define ETH_IRQ       48
 #define RX_DESC_COUNT 4
 #define RX_BUF_SIZE   1536
 #define TX_BUF_SIZE   1536
@@ -327,7 +326,7 @@ static int eth_pic32mx_init(const struct device *dev)
 	k_work_init(&data->rx_work, eth_pic32mx_rx_work);
 	k_sem_init(&data->tx_sem, 1, 1);
 
-	PIC32MX_REG(PIC32MX_IEC1CLR) = PIC32MX_ETH_IF;
+	irq_disable(DT_INST_IRQN(0));
 	PIC32MX_REG(PIC32MX_IFS1CLR) = PIC32MX_ETH_IF;
 	*eth_reg(dev, ETHIEN_OFF) = 0;
 	*eth_reg(dev, ETHIRQ_OFF) = 0;
@@ -393,13 +392,12 @@ static int eth_pic32mx_init(const struct device *dev)
 	*eth_reg(dev, ETHRXST_OFF) = phys_addr(&data->rx_desc[0]);
 	*eth_reg(dev, ETHCON2_OFF) = ETHCON2_RXBUFSZ_1536;
 
-	IRQ_CONNECT(ETH_IRQ, 0, eth_pic32mx_isr, DEVICE_DT_INST_GET(0), 0);
-	PIC32MX_REG(PIC32MX_IPC12CLR) = PIC32MX_ETH_IP_MASK;
-	PIC32MX_REG(PIC32MX_IPC12SET) = 2U << PIC32MX_ETH_IP_SHIFT;
+	IRQ_CONNECT(DT_INST_IRQN(0), DT_INST_IRQ_BY_IDX(0, 0, priority),
+		    eth_pic32mx_isr, DEVICE_DT_INST_GET(0), 0);
 	PIC32MX_REG(PIC32MX_IFS1CLR) = PIC32MX_ETH_IF;
 	*eth_reg(dev, ETHIEN_SET) = ETHIEN_TXDONEIE | ETHIEN_TXABORTIE |
 				    ETHIEN_PKTPENDIE;
-	PIC32MX_REG(PIC32MX_IEC1SET) = PIC32MX_ETH_IF;
+	irq_enable(DT_INST_IRQN(0));
 	*eth_reg(dev, ETHCON1_SET) = ETHCON1_ON | ETHCON1_RXEN;
 
 	if (!device_is_ready(cfg->phy)) {
