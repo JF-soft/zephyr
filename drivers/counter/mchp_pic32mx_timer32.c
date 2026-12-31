@@ -5,7 +5,8 @@
  * PIC32MX 32-bit synchronous timer counter (Timer23 or Timer45). Pairing is
  * selected by T32 in the even TxCON; the even timer holds the low half, the
  * odd timer the high half, and TyIF of the odd timer signals PR match
- * (DS60001156K Figure 14-2).
+ * (DS60001156K Figure 14-2). TMRx/PRx of the even timer are accessed as a
+ * single 32-bit register (DS61105E Section 14.3.2.1, Example 14-2).
  */
 
 #define DT_DRV_COMPAT microchip_pic32mx_timer32
@@ -31,10 +32,8 @@ PIC32MX_TIMER32_MODE_ASSERTS();
 struct mchp_pic32mx_timer32_config {
 	struct counter_config_info info;
 	uint32_t con;
-	uint32_t tmr_l;
-	uint32_t tmr_h;
-	uint32_t pr_l;
-	uint32_t pr_h;
+	uint32_t tmr;
+	uint32_t pr;
 	uint32_t ifs_clr;
 	uint8_t irq;
 	uint8_t prescaler;
@@ -76,31 +75,12 @@ static int mchp_pic32mx_timer32_stop(const struct device *dev)
 	return 0;
 }
 
-/* On the 16-bit peripheral bus, writing the high half first and the low half
- * last commits the 32-bit value; reading the low half first latches the high
- * half for a consistent read.
- */
-static void mchp_pic32mx_timer32_write_pair(uint32_t high_reg, uint32_t low_reg,
-					    uint32_t value)
-{
-	PIC32MX_REG(high_reg) = value >> 16;
-	PIC32MX_REG(low_reg) = value & 0xFFFFU;
-}
-
-static uint32_t mchp_pic32mx_timer32_read_pair(uint32_t high_reg,
-					       uint32_t low_reg)
-{
-	uint32_t low = PIC32MX_REG(low_reg);
-
-	return (PIC32MX_REG(high_reg) << 16) | low;
-}
-
 static int mchp_pic32mx_timer32_get_value(const struct device *dev,
 					    uint32_t *ticks)
 {
 	const struct mchp_pic32mx_timer32_config *cfg = dev->config;
 
-	*ticks = mchp_pic32mx_timer32_read_pair(cfg->tmr_h, cfg->tmr_l);
+	*ticks = PIC32MX_REG(cfg->tmr);
 	return 0;
 }
 
@@ -109,10 +89,7 @@ static int mchp_pic32mx_timer32_set_value(const struct device *dev,
 {
 	const struct mchp_pic32mx_timer32_config *cfg = dev->config;
 
-	if (ticks > PIC32MX_TIMER32_MAX_TOP) {
-		return -EINVAL;
-	}
-	mchp_pic32mx_timer32_write_pair(cfg->tmr_h, cfg->tmr_l, ticks);
+	PIC32MX_REG(cfg->tmr) = ticks;
 	return 0;
 }
 
@@ -128,7 +105,7 @@ static int mchp_pic32mx_timer32_set_top_value(const struct device *dev,
 	struct mchp_pic32mx_timer32_data *data = dev->data;
 	uint32_t cur;
 
-	cur = mchp_pic32mx_timer32_read_pair(cfg->tmr_h, cfg->tmr_l);
+	cur = PIC32MX_REG(cfg->tmr);
 	if ((top_cfg->flags & COUNTER_TOP_CFG_DONT_RESET) != 0U) {
 		if (cur >= top_cfg->ticks) {
 			if ((top_cfg->flags &
@@ -142,7 +119,7 @@ static int mchp_pic32mx_timer32_set_top_value(const struct device *dev,
 	}
 
 	PIC32MX_REG(cfg->ifs_clr) = BIT(cfg->irq);
-	mchp_pic32mx_timer32_write_pair(cfg->pr_h, cfg->pr_l, top_cfg->ticks);
+	PIC32MX_REG(cfg->pr) = top_cfg->ticks;
 
 	data->top_cfg = *top_cfg;
 	if (top_cfg->callback != NULL) {
@@ -164,7 +141,7 @@ static uint32_t mchp_pic32mx_timer32_get_top_value(const struct device *dev)
 {
 	const struct mchp_pic32mx_timer32_config *cfg = dev->config;
 
-	return mchp_pic32mx_timer32_read_pair(cfg->pr_h, cfg->pr_l);
+	return PIC32MX_REG(cfg->pr);
 }
 
 static uint32_t mchp_pic32mx_timer32_get_freq(const struct device *dev)
@@ -201,29 +178,29 @@ static int mchp_pic32mx_timer32_init_common(const struct device *dev)
 		return -EINVAL;
 	}
 
-	PIC32MX_REG(cfg->con + PIC32MX_TIMER32_CON_CLR) = TXCON_ON;
 	irq_disable(cfg->irq);
 	PIC32MX_REG(cfg->ifs_clr) = BIT(cfg->irq);
-	mchp_pic32mx_timer32_write_pair(cfg->tmr_h, cfg->tmr_l, 0U);
-	mchp_pic32mx_timer32_write_pair(cfg->pr_h, cfg->pr_l,
-					PIC32MX_TIMER32_MAX_TOP);
+	PIC32MX_REG(cfg->con + PIC32MX_TIMER32_CON_CLR) = TXCON_ON;
 	PIC32MX_REG(cfg->con + PIC32MX_TIMER32_ODD_OFFSET) = 0U;
+	/* T32 must be set before writing the 32-bit TMRx/PRx pair. */
 	PIC32MX_REG(cfg->con) = TXCON_T32 |
 				(cfg->prescaler << TXCON_TCKPS_SHIFT);
+	PIC32MX_REG(cfg->tmr) = 0U;
+	PIC32MX_REG(cfg->pr) = PIC32MX_TIMER32_MAX_TOP;
 
 	data->freq = pic32mx_timer_pbclk_freq() /
 		     pic32mx_timer_prescalers[cfg->prescaler];
 	return 0;
 }
 
-#define MCHP_PIC32MX_TIMER32_INIT(inst) \
+#define MCHP_PIC32MX_TIMER32_INIT(inst)					\
 	static int mchp_pic32mx_timer32_init_##inst(const struct device *dev) \
 	{ \
 		IRQ_CONNECT(DT_INST_IRQN(inst),				\
 			    DT_INST_IRQ_BY_IDX(inst, 0, priority),	\
-			    mchp_pic32mx_timer32_isr, \
+			    mchp_pic32mx_timer32_isr,			\
 			    DEVICE_DT_INST_GET(inst), 0); \
-		return mchp_pic32mx_timer32_init_common(dev); \
+		return mchp_pic32mx_timer32_init_common(dev);		\
 	} \
  \
 	static const struct mchp_pic32mx_timer32_config config_##inst = { \
@@ -234,12 +211,8 @@ static int mchp_pic32mx_timer32_init_common(const struct device *dev)
 			.channels = 0U,					\
 		},							\
 		.con = DT_INST_REG_ADDR(inst), \
-		.tmr_l = DT_INST_REG_ADDR(inst) + PIC32MX_TIMER32_TMR_OFFSET, \
-		.tmr_h = DT_INST_REG_ADDR(inst) + PIC32MX_TIMER32_ODD_OFFSET + \
-			 PIC32MX_TIMER32_TMR_OFFSET, \
-		.pr_l = DT_INST_REG_ADDR(inst) + PIC32MX_TIMER32_PR_OFFSET, \
-		.pr_h = DT_INST_REG_ADDR(inst) + PIC32MX_TIMER32_ODD_OFFSET + \
-			PIC32MX_TIMER32_PR_OFFSET, \
+		.tmr = DT_INST_REG_ADDR(inst) + PIC32MX_TIMER32_TMR_OFFSET, \
+		.pr = DT_INST_REG_ADDR(inst) + PIC32MX_TIMER32_PR_OFFSET, \
 		.ifs_clr = PIC32MX_IFS0CLR, \
 		.irq = DT_INST_IRQN(inst), \
 		.prescaler = DT_INST_PROP(inst, prescaler), \
