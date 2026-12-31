@@ -6,7 +6,9 @@ description: |
   the EIC Vector Number (DS60001156K Table 7-1), not the Microchip IRQ
   Number. The second cell is the hardware priority 0..7: 0 disables the
   interrupt, 1 is the lowest and 7 the highest (DS60001108H Register 8-4).
-  Higher numbers preempt lower ones.
+  Higher numbers preempt lower ones. Several interrupt sources can share one
+  vector (e.g. SPI1E/RX/TX at vector 23); enabling a vector enables all IECx
+  bits mapped to it.
 
 compatible: "microchip,pic32mx-eic"
 
