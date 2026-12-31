@@ -11,7 +11,7 @@
 #include <zephyr/logging/log.h>
 
 #ifdef CONFIG_MIPS_EIC
-#include <pic32mx_irq.h>
+#include <soc_irq.h>
 #endif
 
 LOG_MODULE_DECLARE(os, CONFIG_KERNEL_LOG_LEVEL);
@@ -41,22 +41,22 @@ FUNC_NORETURN void z_irq_spurious(const void *unused)
  */
 void arch_irq_enable(unsigned int irq)
 {
-	pic32mx_irq_enable(irq);
+	z_soc_irq_enable(irq);
 }
 
 void arch_irq_disable(unsigned int irq)
 {
-	pic32mx_irq_disable(irq);
+	z_soc_irq_disable(irq);
 }
 
 int arch_irq_is_enabled(unsigned int irq)
 {
-	return pic32mx_irq_is_enabled(irq);
+	return z_soc_irq_is_enabled(irq);
 }
 
 int z_mips_eic_irq_set_priority(unsigned int irq, unsigned int priority)
 {
-	return pic32mx_irq_set_priority(irq, priority);
+	return z_soc_irq_priority_set(irq, priority);
 }
 #else
 void arch_irq_enable(unsigned int irq)

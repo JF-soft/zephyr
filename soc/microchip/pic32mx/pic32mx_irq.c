@@ -10,7 +10,7 @@
 #include <errno.h>
 #include <stdint.h>
 
-#include <pic32mx_irq.h>
+#include <soc_irq.h>
 #include <pic32mx_regs.h>
 
 /* INTSTAT.VEC<5:0> limits the EIC vector number to 64. */
@@ -39,12 +39,6 @@ static const uint32_t iec1_masks[23] = {
 	BIT(28),
 };
 
-static const uint32_t ipc_base[13] = {
-	PIC32MX_IPC0, PIC32MX_IPC1, PIC32MX_IPC2, PIC32MX_IPC3,
-	PIC32MX_IPC4, PIC32MX_IPC5, PIC32MX_IPC6, PIC32MX_IPC7,
-	PIC32MX_IPC8, PIC32MX_IPC9, PIC32MX_IPC10, PIC32MX_IPC11,
-	PIC32MX_IPC12,
-};
 
 static const uint32_t ipc_clr[13] = {
 	PIC32MX_IPC0CLR, PIC32MX_IPC1CLR, PIC32MX_IPC2CLR, PIC32MX_IPC3CLR,
@@ -60,7 +54,7 @@ static const uint32_t ipc_set[13] = {
 	PIC32MX_IPC12SET,
 };
 
-void pic32mx_irq_enable(unsigned int vector)
+void z_soc_irq_enable(unsigned int vector)
 {
 	if (vector < ARRAY_SIZE(iec0_masks)) {
 		PIC32MX_REG(PIC32MX_IEC0SET) = iec0_masks[vector];
@@ -69,7 +63,7 @@ void pic32mx_irq_enable(unsigned int vector)
 	}
 }
 
-void pic32mx_irq_disable(unsigned int vector)
+void z_soc_irq_disable(unsigned int vector)
 {
 	if (vector < ARRAY_SIZE(iec0_masks)) {
 		PIC32MX_REG(PIC32MX_IEC0CLR) = iec0_masks[vector];
@@ -78,7 +72,7 @@ void pic32mx_irq_disable(unsigned int vector)
 	}
 }
 
-int pic32mx_irq_is_enabled(unsigned int vector)
+int z_soc_irq_is_enabled(unsigned int vector)
 {
 	uint32_t reg;
 	uint32_t mask;
@@ -96,7 +90,7 @@ int pic32mx_irq_is_enabled(unsigned int vector)
 	return (PIC32MX_REG(reg) & mask) != 0U;
 }
 
-int pic32mx_irq_set_priority(unsigned int vector, unsigned int priority)
+int z_soc_irq_priority_set(unsigned int vector, unsigned int priority)
 {
 	uint32_t shift;
 	uint32_t mask;
