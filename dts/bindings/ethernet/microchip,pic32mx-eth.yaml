@@ -12,6 +12,8 @@ include: ethernet-controller.yaml
 properties:
   reg:
     required: true
+  interrupts:
+    required: true
   phy-handle:
     required: true
     description: PHANDLE to the Ethernet PHY connected through MDIO.

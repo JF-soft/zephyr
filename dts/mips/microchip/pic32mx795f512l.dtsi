@@ -8,6 +8,7 @@
 / {
 	chosen {
 		zephyr,sram = &sram0;
+		zephyr,system-timer = &timer1;
 	};
 
 	cpus {
@@ -37,6 +38,17 @@
 			reg = <0xbf881000 0x200>;
 			interrupt-controller;
 			#interrupt-cells = <2>;
+		};
+
+		/* Fixed RTOS systick: no compatible/binding is exposed and the
+		 * system clock driver enforces vector 4, priority 2 and okay
+		 * status with BUILD_ASSERT. Do not override in board overlays.
+		 */
+		timer1: timer@bf800600 {
+			reg = <0xbf800600 0x24>;
+			interrupt-parent = <&eic>;
+			interrupts = <4 2>;
+			status = "okay";
 		};
 
 		timer2: timer@bf800800 {
@@ -139,9 +151,19 @@
 			status = "disabled";
 		};
 
+		usb: usb@bf885000 {
+			compatible = "microchip,pic32mx-usb";
+			reg = <0xbf885000 0x400>; /* U1OTGIR..U1EP* */
+			interrupt-parent = <&eic>;
+			interrupts = <45 2>;
+			status = "disabled";
+		};
+
 		eth0: eth@bf889000 {
 			compatible = "microchip,pic32mx-eth";
 			reg = <0xbf889000 0x300>; /* ETHCON1..EMAC1SA* */
+			interrupt-parent = <&eic>;
+			interrupts = <48 2>;
 			phy-handle = <&phy0>;
 			status = "okay";
 		};
