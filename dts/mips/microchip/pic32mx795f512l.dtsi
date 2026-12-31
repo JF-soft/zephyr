@@ -41,7 +41,7 @@
 		};
 
 		/* Fixed RTOS systick: no compatible/binding is exposed and the
-		 * system clock driver enforces vector 4, priority 2 and okay
+		 * system clock driver enforces vector 4, priority 1 and okay
 		 * status with BUILD_ASSERT. Do not override in board overlays.
 		 */
 		timer1: timer@bf800600 {
