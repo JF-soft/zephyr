@@ -10,6 +10,8 @@
 #include <zephyr/drivers/gpio/gpio_utils.h>
 #include <zephyr/sys/util.h>
 
+#include <pic32mx_regs.h>
+
 /* PIC32MX I/O port register offsets: TRISx +0x00, PORTx +0x10, LATx +0x20 */
 #define PIC32MX_TRIS_OFFSET 0x00
 #define PIC32MX_PORT_OFFSET 0x10
@@ -49,13 +51,13 @@ static int gpio_pic32mx_pin_configure(const struct device *dev, gpio_pin_t pin,
 	}
 	if ((flags & GPIO_OUTPUT) != 0) {
 		if ((flags & GPIO_OUTPUT_INIT_HIGH) != 0) {
-			sys_write32(sys_read32(lat) | mask, lat);
+			PIC32MX_REG(lat) |= mask;
 		} else if ((flags & GPIO_OUTPUT_INIT_LOW) != 0) {
-			sys_write32(sys_read32(lat) & ~mask, lat);
+			PIC32MX_REG(lat) &= ~mask;
 		}
-		sys_write32(sys_read32(tris) & ~mask, tris);
+		PIC32MX_REG(tris) &= ~mask;
 	} else {
-		sys_write32(sys_read32(tris) | mask, tris);
+		PIC32MX_REG(tris) |= mask;
 	}
 	if ((flags & GPIO_PULL_UP) != 0 || (flags & GPIO_PULL_DOWN) != 0) {
 		return -ENOTSUP;
@@ -65,7 +67,7 @@ static int gpio_pic32mx_pin_configure(const struct device *dev, gpio_pin_t pin,
 
 static int gpio_pic32mx_port_get_raw(const struct device *dev, uint32_t *value)
 {
-	*value = sys_read32(pic32mx_reg(dev, PIC32MX_PORT_OFFSET)) & 0xffff;
+	*value = PIC32MX_REG(pic32mx_reg(dev, PIC32MX_PORT_OFFSET)) & 0xffff;
 	return 0;
 }
 
@@ -73,9 +75,9 @@ static int gpio_pic32mx_port_set_masked_raw(const struct device *dev,
 					    uint32_t mask, uint32_t value)
 {
 	uint32_t lat = pic32mx_reg(dev, PIC32MX_LAT_OFFSET);
-	uint32_t cur = sys_read32(lat);
+	uint32_t cur = PIC32MX_REG(lat);
 
-	sys_write32((cur & ~mask) | (value & mask), lat);
+	PIC32MX_REG(lat) = (cur & ~mask) | (value & mask);
 	return 0;
 }
 
@@ -83,7 +85,7 @@ static int gpio_pic32mx_port_set_bits_raw(const struct device *dev, uint32_t mas
 {
 	uint32_t lat = pic32mx_reg(dev, PIC32MX_LAT_OFFSET);
 
-	sys_write32(sys_read32(lat) | mask, lat);
+	PIC32MX_REG(lat) |= mask;
 	return 0;
 }
 
@@ -91,7 +93,7 @@ static int gpio_pic32mx_port_clear_bits_raw(const struct device *dev, uint32_t m
 {
 	uint32_t lat = pic32mx_reg(dev, PIC32MX_LAT_OFFSET);
 
-	sys_write32(sys_read32(lat) & ~mask, lat);
+	PIC32MX_REG(lat) &= ~mask;
 	return 0;
 }
 
@@ -99,7 +101,7 @@ static int gpio_pic32mx_port_toggle_bits(const struct device *dev, uint32_t mask
 {
 	uint32_t lat = pic32mx_reg(dev, PIC32MX_LAT_OFFSET);
 
-	sys_write32(sys_read32(lat) ^ mask, lat);
+	PIC32MX_REG(lat) ^= mask;
 	return 0;
 }
 
