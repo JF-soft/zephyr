@@ -1,0 +1,11 @@
+# Copyright (c) 2027 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+type: mcu
+arch: mips
+toolchain:
+  - zephyr
+ram: 128
+flash: 512
+supported:
+  - netif:eth
