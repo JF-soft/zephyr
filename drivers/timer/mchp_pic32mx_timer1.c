@@ -19,6 +19,10 @@
 
 #define TIMER1_NODE DT_CHOSEN(zephyr_system_timer)
 
+/* Type A Timer1 register offsets from T1CON (DS60001156K §13). */
+#define PIC32MX_T1_TMR_OFFSET 0x10U
+#define PIC32MX_T1_PR_OFFSET  0x20U
+
 /* Timer1 is the fixed RTOS systick, not a user-configurable device. */
 BUILD_ASSERT(DT_SAME_NODE(TIMER1_NODE, DT_NODELABEL(timer1)),
 	     "zephyr,system-timer must be Timer1");
@@ -105,13 +109,16 @@ static int sys_clock_driver_init(void)
 		    DT_IRQ_BY_IDX(TIMER1_NODE, 0, priority),
 		    timer1_isr, NULL, 0);
 
-	PIC32MX_REG(PIC32MX_T1CON) = 0;
-	PIC32MX_REG(PIC32MX_TMR1) = 0;
-	PIC32MX_REG(PIC32MX_PR1) = (pb_cyc_per_tick >> tckps_shifts[tckps]) - 1U;
+	uint32_t base = DT_REG_ADDR(TIMER1_NODE);
+
+	PIC32MX_REG(base) = 0;
+	PIC32MX_REG(base + PIC32MX_T1_TMR_OFFSET) = 0;
+	PIC32MX_REG(base + PIC32MX_T1_PR_OFFSET) =
+		(pb_cyc_per_tick >> tckps_shifts[tckps]) - 1U;
 	PIC32MX_REG(PIC32MX_IFS0CLR) = T1IF;
 
 	last_cycle = mips_cp0_count();
-	PIC32MX_REG(PIC32MX_T1CON) = T1CON_ON | (tckps << T1CON_TCKPS_SHIFT);
+	PIC32MX_REG(base) = T1CON_ON | (tckps << T1CON_TCKPS_SHIFT);
 	irq_enable(DT_IRQN(TIMER1_NODE));
 
 	return 0;
