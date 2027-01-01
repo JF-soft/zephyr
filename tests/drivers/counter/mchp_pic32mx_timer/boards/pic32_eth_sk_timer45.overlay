@@ -1,0 +1,1 @@
+&timer45 { status = "okay"; prescaler = <2>; };

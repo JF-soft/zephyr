@@ -1,0 +1,25 @@
+tests:
+  drivers.counter.pic32mx_timer.16bit:
+    tags:
+      - drivers
+      - counter
+    platform_allow:
+      - pic32_eth_sk
+    extra_dtc_overlay_files:
+      - boards/pic32_eth_sk_16bit.overlay
+  drivers.counter.pic32mx_timer.timer23:
+    tags:
+      - drivers
+      - counter
+    platform_allow:
+      - pic32_eth_sk
+    extra_dtc_overlay_files:
+      - boards/pic32_eth_sk_timer23.overlay
+  drivers.counter.pic32mx_timer.timer45:
+    tags:
+      - drivers
+      - counter
+    platform_allow:
+      - pic32_eth_sk
+    extra_dtc_overlay_files:
+      - boards/pic32_eth_sk_timer45.overlay

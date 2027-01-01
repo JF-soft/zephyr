@@ -1,0 +1,4 @@
+&timer2 { status = "okay"; prescaler = <7>; };
+&timer3 { status = "okay"; prescaler = <7>; };
+&timer4 { status = "okay"; prescaler = <7>; };
+&timer5 { status = "okay"; prescaler = <7>; };
