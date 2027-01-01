@@ -26,6 +26,9 @@
 #define CDC_EP        2 /* CDC ACM bulk IN/OUT data endpoint */
 
 #define USB_NODE      DT_NODELABEL(usb)
+#define USB_VEC       45
+
+BUILD_ASSERT(DT_IRQN(USB_NODE) == USB_VEC, "USB EIC vector must be 45");
 
 static uint8_t cdc_ring[CDC_RING_SIZE];
 static uint16_t cdc_head;

@@ -25,7 +25,10 @@
 #include <zephyr/logging/log.h>
 LOG_MODULE_REGISTER(LOG_MODULE_NAME);
 
+#define ETH_VEC       48
 #define RX_DESC_COUNT 4
+
+BUILD_ASSERT(DT_INST_IRQN(0) == ETH_VEC, "ETH EIC vector must be 48");
 #define RX_BUF_SIZE   1536
 #define TX_BUF_SIZE   1536
 
