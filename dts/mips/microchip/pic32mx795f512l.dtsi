@@ -194,5 +194,219 @@
 			#size-cells = <0>;
 			status = "okay";
 		};
+
+		/* On-chip peripherals (DS60001156K register map and Table 7-1).
+		 * Disabled by default; boards enable what they use.
+		 * UART/OC/IC/SPI/I2C/ADC addresses verified against the MX795
+		 * SFR definitions in the getting-started reference header.
+		 */
+		uart1: serial@bf806000 {
+			compatible = "microchip,pic32mx-uart";
+			reg = <0xbf806000 0x40>;
+			interrupt-parent = <&eic>;
+			interrupts = <24 2>;
+			status = "disabled";
+		};
+
+		uart2: serial@bf806800 {
+			compatible = "microchip,pic32mx-uart";
+			reg = <0xbf806800 0x40>;
+			interrupt-parent = <&eic>;
+			interrupts = <31 2>;
+			status = "disabled";
+		};
+
+		uart3: serial@bf806400 {
+			compatible = "microchip,pic32mx-uart";
+			reg = <0xbf806400 0x40>;
+			interrupt-parent = <&eic>;
+			interrupts = <32 2>;
+			status = "disabled";
+		};
+
+		uart4: serial@bf806200 {
+			compatible = "microchip,pic32mx-uart";
+			reg = <0xbf806200 0x40>;
+			interrupt-parent = <&eic>;
+			interrupts = <49 2>;
+			status = "disabled";
+		};
+
+		uart5: serial@bf806a00 {
+			compatible = "microchip,pic32mx-uart";
+			reg = <0xbf806a00 0x40>;
+			interrupt-parent = <&eic>;
+			interrupts = <51 2>;
+			status = "disabled";
+		};
+
+		uart6: serial@bf806600 {
+			compatible = "microchip,pic32mx-uart";
+			reg = <0xbf806600 0x40>;
+			interrupt-parent = <&eic>;
+			interrupts = <50 2>;
+			status = "disabled";
+		};
+
+		spi1: spi@bf805e00 {
+			compatible = "microchip,pic32mx-spi";
+			reg = <0xbf805e00 0x40>;
+			interrupt-parent = <&eic>;
+			interrupts = <23 2>;
+			status = "disabled";
+		};
+
+		spi2: spi@bf805a00 {
+			compatible = "microchip,pic32mx-spi";
+			reg = <0xbf805a00 0x40>;
+			interrupt-parent = <&eic>;
+			interrupts = <31 2>;
+			status = "disabled";
+		};
+
+		spi3: spi@bf805800 {
+			compatible = "microchip,pic32mx-spi";
+			reg = <0xbf805800 0x40>;
+			interrupt-parent = <&eic>;
+			interrupts = <24 2>;
+			status = "disabled";
+		};
+
+		spi4: spi@bf805c00 {
+			compatible = "microchip,pic32mx-spi";
+			reg = <0xbf805c00 0x40>;
+			interrupt-parent = <&eic>;
+			interrupts = <32 2>;
+			status = "disabled";
+		};
+
+		i2c1: i2c@bf805300 {
+			compatible = "microchip,pic32mx-i2c";
+			reg = <0xbf805300 0x40>;
+			interrupt-parent = <&eic>;
+			interrupts = <25 2>;
+			status = "disabled";
+		};
+
+		i2c2: i2c@bf805400 {
+			compatible = "microchip,pic32mx-i2c";
+			reg = <0xbf805400 0x40>;
+			interrupt-parent = <&eic>;
+			interrupts = <33 2>;
+			status = "disabled";
+		};
+
+		i2c3: i2c@bf805000 {
+			compatible = "microchip,pic32mx-i2c";
+			reg = <0xbf805000 0x40>;
+			interrupt-parent = <&eic>;
+			interrupts = <24 2>;
+			status = "disabled";
+		};
+
+		i2c4: i2c@bf805100 {
+			compatible = "microchip,pic32mx-i2c";
+			reg = <0xbf805100 0x40>;
+			interrupt-parent = <&eic>;
+			interrupts = <31 2>;
+			status = "disabled";
+		};
+
+		i2c5: i2c@bf805200 {
+			compatible = "microchip,pic32mx-i2c";
+			reg = <0xbf805200 0x40>;
+			interrupt-parent = <&eic>;
+			interrupts = <32 2>;
+			status = "disabled";
+		};
+
+		adc1: adc@bf809000 {
+			compatible = "microchip,pic32mx-adc";
+			reg = <0xbf809000 0x100>;
+			interrupt-parent = <&eic>;
+			interrupts = <27 2>;
+			status = "disabled";
+		};
+
+		oc1: oc@bf803000 {
+			compatible = "microchip,pic32mx-oc";
+			reg = <0xbf803000 0x30>;
+			interrupt-parent = <&eic>;
+			interrupts = <6 2>;
+			status = "disabled";
+		};
+
+		oc2: oc@bf803200 {
+			compatible = "microchip,pic32mx-oc";
+			reg = <0xbf803200 0x30>;
+			interrupt-parent = <&eic>;
+			interrupts = <10 2>;
+			status = "disabled";
+		};
+
+		oc3: oc@bf803400 {
+			compatible = "microchip,pic32mx-oc";
+			reg = <0xbf803400 0x30>;
+			interrupt-parent = <&eic>;
+			interrupts = <14 2>;
+			status = "disabled";
+		};
+
+		oc4: oc@bf803600 {
+			compatible = "microchip,pic32mx-oc";
+			reg = <0xbf803600 0x30>;
+			interrupt-parent = <&eic>;
+			interrupts = <18 2>;
+			status = "disabled";
+		};
+
+		oc5: oc@bf803800 {
+			compatible = "microchip,pic32mx-oc";
+			reg = <0xbf803800 0x30>;
+			interrupt-parent = <&eic>;
+			interrupts = <22 2>;
+			status = "disabled";
+		};
+
+		ic1: ic@bf802000 {
+			compatible = "microchip,pic32mx-ic";
+			reg = <0xbf802000 0x30>;
+			interrupt-parent = <&eic>;
+			interrupts = <5 2>;
+			status = "disabled";
+		};
+
+		ic2: ic@bf802200 {
+			compatible = "microchip,pic32mx-ic";
+			reg = <0xbf802200 0x30>;
+			interrupt-parent = <&eic>;
+			interrupts = <9 2>;
+			status = "disabled";
+		};
+
+		ic3: ic@bf802400 {
+			compatible = "microchip,pic32mx-ic";
+			reg = <0xbf802400 0x30>;
+			interrupt-parent = <&eic>;
+			interrupts = <13 2>;
+			status = "disabled";
+		};
+
+		ic4: ic@bf802600 {
+			compatible = "microchip,pic32mx-ic";
+			reg = <0xbf802600 0x30>;
+			interrupt-parent = <&eic>;
+			interrupts = <17 2>;
+			status = "disabled";
+		};
+
+		ic5: ic@bf802800 {
+			compatible = "microchip,pic32mx-ic";
+			reg = <0xbf802800 0x30>;
+			interrupt-parent = <&eic>;
+			interrupts = <21 2>;
+			status = "disabled";
+		};
+
 	};
 };

@@ -1,0 +1,15 @@
+# Copyright (c) 2027 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+description: PIC32MX Output Compare module (DS60001156K §17, DS61111E)
+
+compatible: "microchip,pic32mx-oc"
+
+include: [base.yaml]
+
+properties:
+  reg:
+    required: true
+
+  interrupts:
+    required: true

@@ -1,0 +1,15 @@
+# Copyright (c) 2027 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+description: PIC32MX UART (DS60001156K)
+
+compatible: "microchip,pic32mx-uart"
+
+include: [base.yaml]
+
+properties:
+  reg:
+    required: true
+
+  interrupts:
+    required: true
