@@ -34,11 +34,11 @@ config PIC32MX_HAS_ETH
 	default y if SOC_PIC32MX795F512L
 
 # Zephyr IRQ numbers are EIC Vector Numbers from DS60001156K Table 7-1,
-# not Microchip IRQ Numbers. MX795F512L implements vectors 0..48;
-# INTSTAT.VEC<5:0> has a maximum of 64 vectors.
+# not Microchip IRQ Numbers. MX795F512L implements vectors 0..51
+# (UART4/5/6 at 49/50/51); INTSTAT.VEC<5:0> has a maximum of 64 vectors.
 config PIC32MX_NUM_IRQS
 	int
-	default 49 if SOC_PIC32MX795F512L
+	default 52 if SOC_PIC32MX795F512L
 
 config PIC32MX_FLASH_SIZE
 	int "Program flash size in KB"
