@@ -104,15 +104,16 @@ static int mchp_pic32mx_timer32_set_top_value(const struct device *dev,
 	const struct mchp_pic32mx_timer32_config *cfg = dev->config;
 	struct mchp_pic32mx_timer32_data *data = dev->data;
 	uint32_t cur;
+	int ret = 0;
 
 	cur = PIC32MX_REG(cfg->tmr);
 	if ((top_cfg->flags & COUNTER_TOP_CFG_DONT_RESET) != 0U) {
 		if (cur >= top_cfg->ticks) {
+			ret = -ETIME;
 			if ((top_cfg->flags &
-			     COUNTER_TOP_CFG_RESET_WHEN_LATE) == 0U) {
-				return -ETIME;
+			     COUNTER_TOP_CFG_RESET_WHEN_LATE) != 0U) {
+				(void)mchp_pic32mx_timer32_reset(dev);
 			}
-			(void)mchp_pic32mx_timer32_reset(dev);
 		}
 	} else {
 		(void)mchp_pic32mx_timer32_reset(dev);
@@ -127,7 +128,7 @@ static int mchp_pic32mx_timer32_set_top_value(const struct device *dev,
 	} else {
 		irq_disable(cfg->irq);
 	}
-	return 0;
+	return ret;
 }
 
 static uint32_t mchp_pic32mx_timer32_get_pending_int(const struct device *dev)
