@@ -167,6 +167,64 @@
 
 #ifdef CONFIG_PIC32MX_HAS_USB_OTG
 #define PIC32MX_USB_IF        BIT(25) /* IFS1<25> / IEC1<25>, EIC vector 45 */
+
+/* USB OTG device registers (DS60001156K §11, Table 11-1; BF88_5000..53F0).
+ * Absolute KSEG1 addresses; CLR/SET/INV aliases are at +0x4/+0x8/+0xC.
+ * U1IR, U1EIR, U1STAT, U1FRML/H have CLR only (or none) per Table 11-1.
+ */
+#define PIC32MX_U1OTGIR       0xBF885040U
+#define PIC32MX_U1OTGIE       0xBF885050U
+#define PIC32MX_U1OTGSTAT     0xBF885060U
+#define PIC32MX_U1OTGCON      0xBF885070U
+#define PIC32MX_U1PWRC        0xBF885080U
+#define PIC32MX_U1IR          0xBF885200U
+#define PIC32MX_U1IRCLR       0xBF885204U
+#define PIC32MX_U1IE          0xBF885210U
+#define PIC32MX_U1IECLR       0xBF885214U
+#define PIC32MX_U1IESET       0xBF885218U
+#define PIC32MX_U1EIR         0xBF885220U
+#define PIC32MX_U1EIRCLR      0xBF885224U
+#define PIC32MX_U1EIE         0xBF885230U
+#define PIC32MX_U1STAT        0xBF885240U
+#define PIC32MX_U1CON         0xBF885250U
+#define PIC32MX_U1ADDR        0xBF885260U
+#define PIC32MX_U1BDTP1       0xBF885270U
+#define PIC32MX_U1FRML        0xBF885280U
+#define PIC32MX_U1FRMH        0xBF885290U
+#define PIC32MX_U1TOK         0xBF8852A0U
+#define PIC32MX_U1SOF         0xBF8852B0U
+#define PIC32MX_U1BDTP2       0xBF8852C0U
+#define PIC32MX_U1BDTP3       0xBF8852D0U
+#define PIC32MX_U1CNFG1       0xBF8852E0U
+#define PIC32MX_U1EP0         0xBF885300U
+#define PIC32MX_U1EP_STRIDE   0x10U
+
+/* U1IR/U1IE (DS60001156K Registers 11-6/11-7). */
+#define U1_URSTIF             BIT(0)
+#define U1_UERRIF             BIT(1)
+#define U1_SOFIF              BIT(2)
+#define U1_TRNIF              BIT(3)
+#define U1_IDLEIF             BIT(4)
+#define U1_RESUMEIF           BIT(5)
+#define U1_ATTACHIF           BIT(6)
+#define U1_STALLIF            BIT(7)
+
+/* U1CON (DS60001156K Register 11-11, device mode bits). */
+#define U1_USBEN              BIT(0)
+#define U1_PPBRST             BIT(1)
+#define U1_RESUME             BIT(2)
+#define U1_PKTDIS             BIT(5)
+
+/* U1EPn (DS60001156K Register 11-19). */
+#define U1_EPHSHK             BIT(0)
+#define U1_EPSTALL            BIT(1)
+#define U1_EPTXEN             BIT(2)
+#define U1_EPRXEN             BIT(3)
+#define U1_EPCONDIS           BIT(4)
+
+/* DEVCFG2 (DS60001156K Register 29-3): UPLLEN is active low. */
+#define PIC32MX_DEVCFG2       0xBFC02FF4U
+#define PIC32MX_DEVCFG2_UPLLEN BIT(15) /* 0 = USB PLL enabled */
 #endif
 
 #ifdef CONFIG_PIC32MX_HAS_ETH
