@@ -128,7 +128,6 @@
 
 		/* PORTA..PORTG: TRISx +0x00, PORTx +0x10, LATx +0x20,
 		 * 0x40 stride (DS60001156K Section 12 / Table 4-24..4-35).
-		 * Only the ports needed by a board are enabled there.
 		 */
 		gpioa: gpio@bf886000 {
 			compatible = "microchip,pic32mx-gpio";
@@ -157,14 +156,13 @@
 			status = "disabled";
 		};
 
-		/* gpio0 keeps the existing board alias for PORTD (LEDs). */
-		gpio0: gpiod: gpio@bf8860c0 {
+		gpiod: gpio@bf8860c0 {
 			compatible = "microchip,pic32mx-gpio";
 			reg = <0xbf8860c0 0x40>;
 			gpio-controller;
 			#gpio-cells = <2>;
 			ngpios = <16>;
-			status = "okay";
+			status = "disabled";
 		};
 
 		gpioe: gpio@bf886100 {
