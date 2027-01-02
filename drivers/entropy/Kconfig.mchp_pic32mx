@@ -1,22 +1,22 @@
 # Copyright (c) 2027 Jonatan R. Fischer
 # SPDX-License-Identifier: Apache-2.0
 
-config ENTROPY_MCHP_PIC32MX_ADC
-	bool "PIC32MX ADC noise entropy driver"
+config ENTROPY_MCHP_PIC32MX_USB_SOF
+	bool "PIC32MX USB SOF jitter entropy driver"
 	default y
-	depends on DT_HAS_MICROCHIP_PIC32MX_ADC_ENTROPY_ENABLED
-	select ADC
+	depends on DT_HAS_MICROCHIP_PIC32MX_USB_SOF_ENTROPY_ENABLED
+	depends on PIC32MX_USB_SOF_JITTER
 	help
-	  Enable an entropy source that consumes a channel of the PIC32MX
-	  SAR ADC driver (ADC_MCHP_PIC32MX) sampling an unconnected analog
-	  input (ANx). The PIC32MX795F512L has no TRNG, so the two least
-	  significant bits of each conversion are checked (repetition count
-	  and adaptive proportion) and conditioned with a 4:1 compression
-	  ratio (32 raw bits -> 8 output bits).
+	  Enable an entropy source based on phase jitter between the USB host's
+	  Start-of-Frame packets (1 ms, host crystal) and the free-running CP0
+	  Count (40 MHz, PIC32 crystal/PLL). Two LSBs of each valid SOF interval
+	  are health-checked (repetition count, adaptive proportion, stuck delta)
+	  and conditioned with a 2:1 compression ratio (8 SOF events -> 1 byte).
 
 	  This option deliberately does not select CONFIG_ENTROPY_HAS_DRIVER:
-	  the ADC noise source is not a certified true random number generator,
-	  so sys_csrand_get() must not treat it as a hardware CSPRNG. The
-	  driver is exposed through chosen.zephyr,entropy and usable with
-	  entropy_get_entropy() to seed a DRBG once its min-entropy has been
-	  validated on hardware (e.g. NIST SP 800-90B).
+	  the source is not a certified true random number generator, so
+	  sys_csrand_get() must not treat it as a hardware CSPRNG. It is exposed
+	  through chosen.zephyr,entropy and usable with entropy_get_entropy() to
+	  seed a DRBG once min-entropy has been validated on hardware (e.g.
+	  NIST SP 800-90B). Requires CONFIG_PIC32MX_USB_CDC_CONSOLE and an
+	  active USB host connection.

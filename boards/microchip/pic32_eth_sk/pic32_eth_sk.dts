@@ -14,7 +14,7 @@
 	compatible = "microchip,pic32_eth_sk";
 
 	chosen {
-		zephyr,entropy = &adc_entropy;
+		zephyr,entropy = &sof_entropy;
 	};
 
 	aliases {
@@ -47,8 +47,9 @@
 &adc1 {
 	status = "okay";
 
-	/* AN8/RB8 is left floating on DM320004 (J2 header) and used as
-	 * an ADC noise entropy source (no TRNG on the MX795).
+	/* AN8/RB8 is unconnected on DM320004 (J2 header); available for
+	 * future analog sensors (not used as an entropy source: floating
+	 * inputs discharge deterministically on this board).
 	 */
 	channel@8 {
 		reg = <8>;
@@ -59,8 +60,7 @@
 	};
 };
 
-&adc_entropy {
-	io-channels = <&adc1 8>;
+&sof_entropy {
 	status = "okay";
 };
 

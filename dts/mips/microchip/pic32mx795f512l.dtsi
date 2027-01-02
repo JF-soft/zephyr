@@ -379,11 +379,9 @@
 			status = "disabled";
 		};
 
-		/* ADC-noise entropy consumer; io-channels points to a floating
-		 * analog input of &adc1 on the board.
-		 */
-		adc_entropy: adc-entropy {
-			compatible = "microchip,pic32mx-adc-entropy";
+		/* USB SOF phase-jitter entropy source (no TRNG on MX795). */
+		sof_entropy: usb-sof-entropy {
+			compatible = "microchip,pic32mx-usb-sof-entropy";
 			status = "disabled";
 		};
 
