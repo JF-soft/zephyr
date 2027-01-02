@@ -42,7 +42,7 @@ LOG_MODULE_REGISTER(udc_pic32mx, CONFIG_UDC_DRIVER_LOG_LEVEL);
 #define PIC32MX_PID_SETUP      0xDU
 
 #define PIC32MX_U1_IE_BITS     (U1_URSTIF | U1_UERRIF | U1_TRNIF | \
-				 U1_STALLIF | U1_IDLEIF | U1_RESUMEIF | \
+				 U1_STALLIF | \
 				 IF_ENABLED(CONFIG_UDC_ENABLE_SOF, \
 					    (U1_SOFIF |)) 0U)
 
@@ -111,6 +111,14 @@ static void pic32mx_bd_set(struct pic32mx_bd *bd, uint16_t len,
 		flags |= PIC32MX_BD_BSTALL;
 	}
 	bd->stat_cnt = ((uint32_t)len << 16) | flags;
+	bd->addr = pic32mx_phys(buf);
+	compiler_barrier();
+	bd->stat_cnt |= PIC32MX_BD_UOWN;
+}
+
+static void pic32mx_bd_arm_setup(struct pic32mx_bd *bd, const void *buf)
+{
+	bd->stat_cnt = (8U << 16);
 	bd->addr = pic32mx_phys(buf);
 	compiler_barrier();
 	bd->stat_cnt |= PIC32MX_BD_UOWN;
@@ -209,11 +217,11 @@ static void pic32mx_reset_bdt(const struct device *dev)
 	priv->odd = 0U;
 	priv->setup_valid = false;
 
-	/* Arm both EP0 OUT BDs to receive SETUP packets. */
-	pic32mx_bd_set(pic32mx_bd_get(dev, USB_CONTROL_EP_OUT, false),
-		       PIC32MX_EP0_SIZE, priv->ep0_buf, false, false);
-	pic32mx_bd_set(pic32mx_bd_get(dev, USB_CONTROL_EP_OUT, true),
-		       PIC32MX_EP0_SIZE, priv->ep0_buf, false, false);
+	/* Arm both EP0 OUT BDs to receive 8-byte SETUP packets. */
+	pic32mx_bd_arm_setup(pic32mx_bd_get(dev, USB_CONTROL_EP_OUT, false),
+			     priv->ep0_buf);
+	pic32mx_bd_arm_setup(pic32mx_bd_get(dev, USB_CONTROL_EP_OUT, true),
+			     priv->ep0_buf);
 }
 
 static void pic32mx_isr(const void *arg)
@@ -230,9 +238,9 @@ static void pic32mx_isr(const void *arg)
 		}
 		PIC32MX_REG(PIC32MX_U1CON) &= ~U1_PKTDIS;
 		PIC32MX_REG(PIC32MX_U1ADDR) = 0U;
-		PIC32MX_REG(PIC32MX_U1IECLR) = U1_URSTIF;
-		PIC32MX_REG(PIC32MX_U1IRCLR) = U1_TRNIF;
-		PIC32MX_REG(PIC32MX_U1IRCLR) = U1_TRNIF;
+		for (uint8_t i = 0U; i < 4U; i++) {
+			PIC32MX_REG(PIC32MX_U1IRCLR) = U1_TRNIF;
+		}
 		pic32mx_reset_bdt(dev);
 		udc_submit_event(dev, UDC_EVT_RESET, 0);
 	}
@@ -279,8 +287,7 @@ static void pic32mx_isr(const void *arg)
 					memcpy(&priv->setup, priv->ep0_buf,
 					       sizeof(priv->setup));
 				}
-				pic32mx_bd_set(bd, PIC32MX_EP0_SIZE,
-					       priv->ep0_buf, false, false);
+				pic32mx_bd_arm_setup(bd, priv->ep0_buf);
 				k_event_post(&priv->events, EVT_SETUP);
 			} else if ((pid == PIC32MX_PID_OUT) ||
 				   (pid == PIC32MX_PID_IN)) {
@@ -483,7 +490,8 @@ static int pic32mx_ep_enable(const struct device *dev,
 	} else {
 		val |= U1_EPRXEN;
 	}
-	PIC32MX_REG(reg) = val;
+	/* U1EPn is shared by IN and OUT of the same endpoint number. */
+	PIC32MX_REG(reg) |= val;
 	return 0;
 }
 
