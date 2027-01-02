@@ -1,0 +1,12 @@
+# Copyright (c) 2027 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+config UDC_MCHP_PIC32MX_FS
+	bool "PIC32MX USB FS device controller driver"
+	default y
+	depends on DT_HAS_MICROCHIP_PIC32MX_USBFS_ENABLED
+	depends on PIC32MX_USB_STACK_ZEPHYR
+	help
+	  Enable the full-speed USB device controller on PIC32MX795F512L
+	  (DS60001156K §11) for the Zephyr USB device stack (device_next).
+	  Mutually exclusive with the vendored M-Stack CDC console.

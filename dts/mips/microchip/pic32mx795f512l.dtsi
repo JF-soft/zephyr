@@ -192,11 +192,14 @@
 			status = "disabled";
 		};
 
-		usb: usb@bf885000 {
-			compatible = "microchip,pic32mx-usb";
+		usb: zephyr_udc0: usb@bf885000 {
+			compatible = "microchip,pic32mx-usbfs",
+				     "microchip,pic32mx-usb";
 			reg = <0xbf885000 0x400>; /* U1OTGIR..U1EP* */
 			interrupt-parent = <&eic>;
 			interrupts = <45 3>;
+			num-bidir-endpoints = <16>;
+			maximum-speed = "full-speed";
 			status = "disabled";
 		};
 

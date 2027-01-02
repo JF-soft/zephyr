@@ -18,7 +18,7 @@ if PIC32MX_OWN_BOOTLOADER
 # Derived automatically from enabled peripherals; no user prompt.
 config PIC32MX_USB_PLL
 	bool
-	default y if PIC32MX_USB_CDC_CONSOLE
+	default y if PIC32MX_USB_STACK_MSTACK || PIC32MX_USB_STACK_ZEPHYR
 	default n
 
 choice PIC32MX_ETH_PIN_SELECT
@@ -128,9 +128,28 @@ config PIC32MX_DEVCFG3
 endif # PIC32MX_DEVCFG_RAW
 endif # PIC32MX_OWN_BOOTLOADER
 
-config PIC32MX_USB_CDC_CONSOLE
-	bool "PIC32MX USB CDC ACM printk console (J5)"
+choice PIC32MX_USB_STACK
+	prompt "USB device implementation (J5)"
+	default PIC32MX_USB_STACK_MSTACK
+	help
+	  Select the USB device stack for the PIC32MX OTG controller.
+	  Only one stack may be enabled at a time.
+
+config PIC32MX_USB_STACK_MSTACK
+	bool "M-Stack CDC ACM printk console"
+
+config PIC32MX_USB_STACK_ZEPHYR
+	bool "Zephyr USB device stack (device_next)"
 	depends on SOC_PIC32MX795F512L
+	select USB_DEVICE_STACK_NEXT
+endchoice
+
+# Derived from the choice above; kept for existing references in the SoC
+# glue (DEVCFG2 USB PLL, exception dump hook, SOF jitter probe).
+config PIC32MX_USB_CDC_CONSOLE
+	bool
+	depends on SOC_PIC32MX795F512L
+	default y if PIC32MX_USB_STACK_MSTACK
 	help
 	  Route printk() to the USB OTG device port (J5 on DM320004) as a
 	  CDC ACM serial console, using the vendored M-Stack (Apache-2.0)

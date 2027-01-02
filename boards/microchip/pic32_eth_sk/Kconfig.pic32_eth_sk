@@ -4,9 +4,6 @@
 config BOARD_PIC32_ETH_SK
 	select SOC_PIC32MX795F512L
 
-config PIC32MX_USB_CDC_CONSOLE
-	default y
-
 config UART_CONSOLE
 	default n
 	depends on PIC32MX_USB_CDC_CONSOLE

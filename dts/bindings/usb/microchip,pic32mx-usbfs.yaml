@@ -1,0 +1,21 @@
+# Copyright (c) 2027 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  PIC32MX USB OTG controller in full-speed device mode (DS60001156K §11).
+  EP0..EP15 are 16 bidirectional endpoints using a buffer descriptor table
+  in system RAM addressed with physical addresses in U1BDTP1..3.
+
+compatible: "microchip,pic32mx-usbfs"
+
+include: usb-ep.yaml
+
+properties:
+  reg:
+    required: true
+
+  interrupts:
+    required: true
+
+  maximum-speed:
+    const: "full-speed"
