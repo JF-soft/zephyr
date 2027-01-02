@@ -177,14 +177,14 @@ static int gpio_pic32mx_pin_interrupt_configure(const struct device *dev,
 		return -ENOTSUP;
 	}
 
-	if (mode == GPIO_INT_DISABLE) {
+	if (mode == GPIO_INT_MODE_DISABLED) {
 		PIC32MX_REG(PIC32MX_CNENCLR) = BIT(cn);
 		return 0;
 	}
 	/* CN detects level changes on both edges; direction/level interrupts
 	 * require INT0..4 and are not implemented here.
 	 */
-	if (mode != GPIO_INT_EDGE || trig != GPIO_INT_TRIG_BOTH) {
+	if (mode != GPIO_INT_MODE_EDGE || trig != GPIO_INT_TRIG_BOTH) {
 		return -ENOTSUP;
 	}
 
