@@ -1,0 +1,20 @@
+# Copyright (c) 2027 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+config ENTROPY_MCHP_PIC32MX_ADC
+	bool "PIC32MX ADC noise entropy driver"
+	default y
+	depends on DT_HAS_MICROCHIP_PIC32MX_ADC_ENTROPY_ENABLED
+	help
+	  Enable an entropy source based on the two least significant bits of
+	  the 10-bit SAR ADC sampling an unconnected analog input (ANx). The
+	  PIC32MX795F512L has no TRNG, so raw samples are checked (repetition
+	  count and adaptive proportion) and conditioned with a 4:1 compression
+	  ratio (32 raw bits -> 8 output bits).
+
+	  This option deliberately does not select CONFIG_ENTROPY_HAS_DRIVER:
+	  the ADC noise source is not a certified true random number generator,
+	  so sys_csrand_get() must not treat it as a hardware CSPRNG. The
+	  driver is exposed through chosen.zephyr,entropy and usable with
+	  entropy_get_entropy() to seed a DRBG once its min-entropy has been
+	  validated on hardware (e.g. NIST SP 800-90B).

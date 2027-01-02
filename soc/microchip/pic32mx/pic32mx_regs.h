@@ -36,8 +36,25 @@
 #define PIC32MX_CNPUE         0xBF8861E0U
 #define PIC32MX_CNPUESET      0xBF8861E8U
 #define PIC32MX_CNPUECLR      0xBF8861E4U
+
+/* PORTB direction register (AN0..AN15 are PORTB<15:0> on MX795). */
+#define PIC32MX_TRISBSET      0xBF886048U
 #define CNCON_ON              BIT(15)
 #define CNIF                  BIT(0)  /* IFS1<0> / IEC1<0>, EIC vector 26 */
+
+/* 10-bit SAR ADC (DS60001156K §23). */
+#define PIC32MX_AD1CON1        0xBF809000U
+#define PIC32MX_AD1CON2        0xBF809010U
+#define PIC32MX_AD1CON3        0xBF809020U
+#define PIC32MX_AD1CHS         0xBF809040U
+#define PIC32MX_AD1CSSL        0xBF809050U
+#define PIC32MX_AD1PCFG        0xBF809060U
+#define PIC32MX_ADC1BUF0       0xBF809070U
+#define AD1CON1_ON            BIT(15)
+#define AD1CON1_SAMP          BIT(1)
+#define AD1CON1_DONE          BIT(0)
+#define AD1CON3_ADCS_SHIFT    0
+#define AD1CHS_CH0SA_SHIFT    16
 
 #define INTCON_MVEC           BIT(12)
 #define PIC32MX_CAUSE_IV      0x00800000U

@@ -12,6 +12,10 @@
 	model = "Microchip PIC32 Ethernet Starter Kit (DM320004)";
 	compatible = "microchip,pic32_eth_sk";
 
+	chosen {
+		zephyr,entropy = &adc1;
+	};
+
 	aliases {
 		led0 = &led_0;
 		led1 = &led_1;
@@ -36,6 +40,13 @@
 };
 
 &usb {
+	status = "okay";
+};
+
+&adc1 {
+	/* AN8/RB8 is left floating on DM320004 (J2 header) and used as
+	 * an ADC noise entropy source (no TRNG on the MX795).
+	 */
 	status = "okay";
 };
 

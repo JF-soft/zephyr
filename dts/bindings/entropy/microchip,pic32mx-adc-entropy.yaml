@@ -1,0 +1,27 @@
+# Copyright (c) 2027 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  PIC32MX 10-bit ADC noise entropy source (DS60001156K §23). The MX795 has no
+  TRNG; this driver samples the two least significant bits of an unconnected
+  analog input (ANx) and conditions them before feeding a PRNG. It is not a
+  certified true random number generator.
+
+compatible: "microchip,pic32mx-adc-entropy"
+
+include: [base.yaml]
+
+properties:
+  reg:
+    required: true
+
+  interrupts:
+    required: false
+
+  clocks:
+    required: true
+
+  microchip,adc-channel:
+    type: int
+    required: true
+    description: Analog input channel (AN0..AN15, mapped to PORTB<15:0>).

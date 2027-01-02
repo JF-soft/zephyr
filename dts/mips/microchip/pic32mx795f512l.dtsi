@@ -368,10 +368,13 @@
 		};
 
 		adc1: adc@bf809000 {
-			compatible = "microchip,pic32mx-adc";
+			compatible = "microchip,pic32mx-adc-entropy";
 			reg = <0xbf809000 0x100>;
 			interrupt-parent = <&eic>;
 			interrupts = <27 2>;
+			clocks = <&pic32mx_clock PIC32MX_CLK_PBCLK>;
+			/* AN8/RB8, floating on DM320004 */
+			microchip,adc-channel = <8>;
 			status = "disabled";
 		};
 
