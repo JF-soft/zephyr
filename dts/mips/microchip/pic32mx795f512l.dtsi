@@ -372,6 +372,10 @@
 			reg = <0xbf809000 0x100>;
 			interrupt-parent = <&eic>;
 			interrupts = <27 2>;
+			clocks = <&pic32mx_clock PIC32MX_CLK_PBCLK>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			#io-channel-cells = <1>;
 			status = "disabled";
 		};
 

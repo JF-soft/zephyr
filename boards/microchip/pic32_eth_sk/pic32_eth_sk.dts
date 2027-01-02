@@ -6,6 +6,7 @@
 /dts-v1/;
 
 #include <microchip/pic32mx795f512l.dtsi>
+#include <zephyr/dt-bindings/adc/adc.h>
 #include <zephyr/dt-bindings/gpio/gpio.h>
 
 / {
@@ -37,6 +38,22 @@
 
 &usb {
 	status = "okay";
+};
+
+&adc1 {
+	status = "okay";
+
+	/* AN8/RB8 is unconnected on DM320004 (J2 header); available for
+	 * future analog sensors (not used as an entropy source: floating
+	 * inputs discharge deterministically on this board).
+	 */
+	channel@8 {
+		reg = <8>;
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_VDD_1";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(
+			ADC_ACQ_TIME_MICROSECONDS, 50)>;
+	};
 };
 
 &mdio0 {

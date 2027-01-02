@@ -1,0 +1,11 @@
+# Copyright (c) 2027 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+config ADC_MCHP_PIC32MX
+	bool "PIC32MX SAR ADC driver"
+	default y
+	depends on DT_HAS_MICROCHIP_PIC32MX_ADC_ENABLED
+	help
+	  Enable the 10-bit SAR ADC on PIC32MX795F512L (DS60001156K §23).
+	  Single-ended conversions on AN0..AN15 (PORTB) are triggered by
+	  software with a busy-wait acquisition time.
