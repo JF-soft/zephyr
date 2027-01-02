@@ -6,7 +6,24 @@ config UDC_MCHP_PIC32MX_FS
 	default y
 	depends on DT_HAS_MICROCHIP_PIC32MX_USBFS_ENABLED
 	depends on PIC32MX_USB_STACK_ZEPHYR
+	select EVENTS
 	help
 	  Enable the full-speed USB device controller on PIC32MX795F512L
 	  (DS60001156K §11) for the Zephyr USB device stack (device_next).
 	  Mutually exclusive with the vendored M-Stack CDC console.
+
+if UDC_MCHP_PIC32MX_FS
+
+config UDC_MCHP_PIC32MX_STACK_SIZE
+	int "UDC controller driver internal thread stack size"
+	default 512
+	help
+	  Stack size for the deferred event-processing thread.
+
+config UDC_MCHP_PIC32MX_THREAD_PRIORITY
+	int "UDC controller driver thread priority"
+	default 8
+	help
+	  Priority of the deferred event-processing thread.
+
+endif # UDC_MCHP_PIC32MX_FS
