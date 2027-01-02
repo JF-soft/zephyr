@@ -197,8 +197,9 @@
 
 		/* On-chip peripherals (DS60001156K register map and Table 7-1).
 		 * Disabled by default; boards enable what they use.
-		 * UART/OC/IC/SPI/I2C/ADC addresses verified against the MX795
-		 * SFR definitions in the getting-started reference header.
+		 * UART/OC/IC/SPI/I2C/ADC addresses and U2/U3 vector assignment
+		 * verified against the MX795 SFR header (the family datasheet
+		 * Table 7-1 swaps U2/U3 labels).
 		 */
 		uart1: serial@bf806000 {
 			compatible = "microchip,pic32mx-uart";
@@ -212,7 +213,7 @@
 			compatible = "microchip,pic32mx-uart";
 			reg = <0xbf806800 0x40>;
 			interrupt-parent = <&eic>;
-			interrupts = <31 2>;
+			interrupts = <32 2>;
 			status = "disabled";
 		};
 
@@ -220,7 +221,7 @@
 			compatible = "microchip,pic32mx-uart";
 			reg = <0xbf806400 0x40>;
 			interrupt-parent = <&eic>;
-			interrupts = <32 2>;
+			interrupts = <31 2>;
 			status = "disabled";
 		};
 
