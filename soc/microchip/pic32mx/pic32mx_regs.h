@@ -27,6 +27,18 @@
 #define PIC32MX_INTSTAT       0xBF881010U
 #define PIC32MX_CHECON        0xBF884000U
 
+/* Change Notice / pull-up (DS60001156K §12, Table 12-14). */
+#define PIC32MX_CNCON         0xBF8861C0U
+#define PIC32MX_CNCONSET      0xBF8861C8U
+#define PIC32MX_CNEN          0xBF8861D0U
+#define PIC32MX_CNENSET       0xBF8861D8U
+#define PIC32MX_CNENCLR       0xBF8861D4U
+#define PIC32MX_CNPUE         0xBF8861E0U
+#define PIC32MX_CNPUESET      0xBF8861E8U
+#define PIC32MX_CNPUECLR      0xBF8861E4U
+#define CNCON_ON              BIT(15)
+#define CNIF                  BIT(0)  /* IFS1<0> / IEC1<0>, EIC vector 26 */
+
 #define INTCON_MVEC           BIT(12)
 #define PIC32MX_CAUSE_IV      0x00800000U
 #define INTCTL_VS_32B         0x00000020U

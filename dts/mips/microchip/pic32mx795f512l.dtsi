@@ -117,6 +117,14 @@
 			status = "disabled";
 		};
 
+		cn: cn@bf8861c0 {
+			compatible = "microchip,pic32mx-cngpio";
+			reg = <0xbf8861c0 0x30>; /* CNCON..CNPUEINV */
+			interrupt-parent = <&eic>;
+			interrupts = <26 2>;
+			status = "okay";
+		};
+
 		/* PORTA..PORTG: TRISx +0x00, PORTx +0x10, LATx +0x20,
 		 * 0x40 stride (DS60001156K Section 12 / Table 4-24..4-35).
 		 * Only the ports needed by a board are enabled there.

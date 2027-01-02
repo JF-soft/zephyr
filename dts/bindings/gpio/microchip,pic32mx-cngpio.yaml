@@ -1,0 +1,18 @@
+# Copyright (c) 2027 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  PIC32MX Change Notice controller (DS60001156K §12). Serves the shared
+  CN interrupt (EIC vector 26) for all GPIO ports and provides the
+  internal pull-up enable bits (CNPUE) used by the GPIO driver.
+
+compatible: "microchip,pic32mx-cngpio"
+
+include: [base.yaml]
+
+properties:
+  reg:
+    required: true
+
+  interrupts:
+    required: true
