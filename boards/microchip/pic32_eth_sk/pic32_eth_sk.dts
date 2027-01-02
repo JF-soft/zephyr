@@ -22,15 +22,15 @@
 	leds {
 		compatible = "gpio-leds";
 		led_0: led_0 {
-			gpios = <&gpio0 0 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpiod 0 GPIO_ACTIVE_HIGH>;
 			label = "LED1 (RD0)";
 		};
 		led_1: led_1 {
-			gpios = <&gpio0 1 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpiod 1 GPIO_ACTIVE_HIGH>;
 			label = "LED2 (RD1)";
 		};
 		led_2: led_2 {
-			gpios = <&gpio0 2 GPIO_ACTIVE_HIGH>;
+			gpios = <&gpiod 2 GPIO_ACTIVE_HIGH>;
 			label = "LED3 (RD2)";
 		};
 	};
@@ -72,6 +72,7 @@
 &gpioa { status = "okay"; };
 &gpiob { status = "okay"; };
 &gpioc { status = "okay"; };
+&gpiod { status = "okay"; };
 &gpioe { status = "okay"; };
 &gpiof { status = "okay"; };
 &gpiog { status = "okay"; };
