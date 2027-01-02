@@ -368,13 +368,22 @@
 		};
 
 		adc1: adc@bf809000 {
-			compatible = "microchip,pic32mx-adc-entropy";
+			compatible = "microchip,pic32mx-adc";
 			reg = <0xbf809000 0x100>;
 			interrupt-parent = <&eic>;
 			interrupts = <27 2>;
 			clocks = <&pic32mx_clock PIC32MX_CLK_PBCLK>;
-			/* AN8/RB8, floating on DM320004 */
-			microchip,adc-channel = <8>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			#io-channel-cells = <1>;
+			status = "disabled";
+		};
+
+		/* ADC-noise entropy consumer; io-channels points to a floating
+		 * analog input of &adc1 on the board.
+		 */
+		adc_entropy: adc-entropy {
+			compatible = "microchip,pic32mx-adc-entropy";
 			status = "disabled";
 		};
 

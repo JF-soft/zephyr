@@ -6,6 +6,7 @@
 /dts-v1/;
 
 #include <microchip/pic32mx795f512l.dtsi>
+#include <zephyr/dt-bindings/adc/adc.h>
 #include <zephyr/dt-bindings/gpio/gpio.h>
 
 / {
@@ -13,7 +14,7 @@
 	compatible = "microchip,pic32_eth_sk";
 
 	chosen {
-		zephyr,entropy = &adc1;
+		zephyr,entropy = &adc_entropy;
 	};
 
 	aliases {
@@ -44,9 +45,22 @@
 };
 
 &adc1 {
+	status = "okay";
+
 	/* AN8/RB8 is left floating on DM320004 (J2 header) and used as
 	 * an ADC noise entropy source (no TRNG on the MX795).
 	 */
+	channel@8 {
+		reg = <8>;
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_VDD_1";
+		zephyr,acquisition-time = <ADC_ACQ_TIME(
+			ADC_ACQ_TIME_MICROSECONDS, 50)>;
+	};
+};
+
+&adc_entropy {
+	io-channels = <&adc1 8>;
 	status = "okay";
 };
 

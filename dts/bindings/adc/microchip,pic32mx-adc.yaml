@@ -1,0 +1,27 @@
+# Copyright (c) 2026-2027 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  PIC32MX 10-bit SAR ADC (DS60001156K §23). AN0..AN15 map to PORTB<15:0>
+  on the MX795. A single conversion is performed on demand; acquisition time
+  is implemented with a busy wait, so no ADC interrupt is required.
+
+compatible: "microchip,pic32mx-adc"
+
+include: [adc-controller.yaml]
+
+properties:
+  reg:
+    required: true
+
+  interrupts:
+    required: false
+
+  clocks:
+    required: true
+
+  "#io-channel-cells":
+    const: 1
+
+io-channel-cells:
+  - input

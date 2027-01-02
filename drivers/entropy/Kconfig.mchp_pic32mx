@@ -5,11 +5,13 @@ config ENTROPY_MCHP_PIC32MX_ADC
 	bool "PIC32MX ADC noise entropy driver"
 	default y
 	depends on DT_HAS_MICROCHIP_PIC32MX_ADC_ENTROPY_ENABLED
+	select ADC
 	help
-	  Enable an entropy source based on the two least significant bits of
-	  the 10-bit SAR ADC sampling an unconnected analog input (ANx). The
-	  PIC32MX795F512L has no TRNG, so raw samples are checked (repetition
-	  count and adaptive proportion) and conditioned with a 4:1 compression
+	  Enable an entropy source that consumes a channel of the PIC32MX
+	  SAR ADC driver (ADC_MCHP_PIC32MX) sampling an unconnected analog
+	  input (ANx). The PIC32MX795F512L has no TRNG, so the two least
+	  significant bits of each conversion are checked (repetition count
+	  and adaptive proportion) and conditioned with a 4:1 compression
 	  ratio (32 raw bits -> 8 output bits).
 
 	  This option deliberately does not select CONFIG_ENTROPY_HAS_DRIVER:
