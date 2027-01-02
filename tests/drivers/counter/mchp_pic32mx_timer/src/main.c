@@ -10,6 +10,7 @@
 #include <zephyr/kernel.h>
 #include <zephyr/sys/atomic.h>
 #include <zephyr/drivers/counter.h>
+#include <zephyr/sys/util.h>
 #include <zephyr/ztest.h>
 
 #include <pic32mx_regs.h>
@@ -113,7 +114,8 @@ ZTEST(pic32mx_counter, test_set_top_value_late)
 	for (size_t i = 0; i < ARRAY_SIZE(devs); i++) {
 		const struct device *dev = devs[i];
 		struct counter_top_cfg cfg = {
-			.ticks = counter_get_frequency(dev) / 2U,
+			.ticks = MIN(counter_get_frequency(dev) / 2U,
+				     counter_get_max_top_value(dev)),
 			.flags = COUNTER_TOP_CFG_DONT_RESET,
 		};
 		uint32_t cur;
