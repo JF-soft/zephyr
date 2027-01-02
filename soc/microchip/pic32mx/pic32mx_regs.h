@@ -37,8 +37,10 @@
 #define PIC32MX_CNPUESET      0xBF8861E8U
 #define PIC32MX_CNPUECLR      0xBF8861E4U
 
-/* PORTB direction register (AN0..AN15 are PORTB<15:0> on MX795). */
+/* PORTB direction/latch registers (AN0..AN15 are PORTB<15:0> on MX795). */
 #define PIC32MX_TRISBSET      0xBF886048U
+#define PIC32MX_TRISBCLR      0xBF886044U
+#define PIC32MX_LATBSET       0xBF886068U
 #define CNCON_ON              BIT(15)
 #define CNIF                  BIT(0)  /* IFS1<0> / IEC1<0>, EIC vector 26 */
 

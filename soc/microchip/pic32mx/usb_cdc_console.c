@@ -173,3 +173,37 @@ static int pic32mx_cdc_console_init(void)
 
 SYS_INIT(pic32mx_cdc_console_init, PRE_KERNEL_2,
 	 CONFIG_KERNEL_INIT_PRIORITY_DEVICE);
+
+#ifdef CONFIG_PIC32MX_USB_SOF_JITTER
+#include <mips/mipsregs.h>
+
+#define SOF_RING_SIZE 64U /* 64 ms of SOF timestamps */
+
+static uint32_t sof_ring[SOF_RING_SIZE];
+static volatile uint32_t sof_head;
+static uint32_t sof_tail;
+
+/* Called from usb_service() with USB interrupts serialized. */
+void pic32mx_usb_sof_isr(void)
+{
+	uint32_t head = sof_head;
+
+	sof_ring[head & (SOF_RING_SIZE - 1U)] = read_c0_count();
+	sof_head = head + 1U;
+}
+
+int pic32mx_usb_sof_next_count(uint32_t *count)
+{
+	uint32_t head = sof_head;
+
+	if (head - sof_tail > SOF_RING_SIZE) {
+		sof_tail = head - SOF_RING_SIZE;
+	}
+	if (head == sof_tail) {
+		return -EAGAIN;
+	}
+	*count = sof_ring[sof_tail & (SOF_RING_SIZE - 1U)];
+	sof_tail++;
+	return 0;
+}
+#endif /* CONFIG_PIC32MX_USB_SOF_JITTER */

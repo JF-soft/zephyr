@@ -37,6 +37,10 @@ if(CONFIG_PIC32MX_USB_CDC_CONSOLE)
     ${MSTACK_ROOT}/usb/src
   )
 
+  if(CONFIG_PIC32MX_USB_SOF_JITTER)
+    zephyr_compile_definitions(START_OF_FRAME_CALLBACK=pic32mx_usb_sof_isr)
+  endif()
+
   zephyr_sources(
     usb_cdc_console.c
     ${MSTACK_ROOT}/pic32mx_sfr.S

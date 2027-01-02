@@ -49,5 +49,6 @@
 #define write_c0_status(val)	_mips_write_32bit_c0_register(CP0_STATUS, val)
 
 #define read_c0_cause()		_mips_read_32bit_c0_register(CP0_CAUSE)
+#define read_c0_count()		_mips_read_32bit_c0_register(CP0_COUNT)
 
 #endif /* _ZEPHYR_ARCH_MIPS_INCLUDE_MIPS_MIPSREGS_H_ */

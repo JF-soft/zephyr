@@ -13,6 +13,9 @@ config UART_CONSOLE
 
 if PIC32MX_USB_CDC_CONSOLE
 
+config PIC32MX_USB_SOF_JITTER
+	default y
+
 # Route exception dumps through printk so they reach the USB CDC console
 # even with CONFIG_LOG=y and no active logging backend.
 config EXCEPTION_DUMP_HOOK

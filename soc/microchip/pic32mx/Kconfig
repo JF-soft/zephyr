@@ -136,3 +136,12 @@ config PIC32MX_USB_CDC_CONSOLE
 	  CDC ACM serial console, using the vendored M-Stack (Apache-2.0)
 	  driven by the USB OTG interrupt (EIC vector 45). Requires DEVCFG2
 	  with the USB PLL enabled (0xFFF879D9).
+
+config PIC32MX_USB_SOF_JITTER
+	bool "Capture CP0 Count on USB Start-of-Frame interrupts"
+	depends on PIC32MX_USB_CDC_CONSOLE
+	help
+	  Install M-Stack's START_OF_FRAME_CALLBACK to record the free-running
+	  CP0 Count on each 1 ms USB SOF. The intervals between SOF events
+	  reflect phase jitter between the host's USB crystal and the PIC32
+	  crystal/PLL and can be used as an entropy source.
