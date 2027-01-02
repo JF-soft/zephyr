@@ -10,9 +10,11 @@
 
 #include <zephyr/kernel.h>
 #include <zephyr/devicetree.h>
+#include <zephyr/drivers/clock_control.h>
 #include <zephyr/drivers/timer/system_timer.h>
 #include <zephyr/irq.h>
 
+#include <zephyr/dt-bindings/clock/mchp_pic32mx_clock.h>
 #include <pic32mx_regs.h>
 
 #include "mips_cp0_timer.h"
@@ -82,10 +84,13 @@ uint32_t sys_clock_cycle_get_32(void)
 
 static int sys_clock_driver_init(void)
 {
-	uint32_t pbdiv = (PIC32MX_REG(PIC32MX_OSCCON) & OSCCON_PBDIV_MASK) >>
-			 OSCCON_PBDIV_SHIFT;
-	uint32_t pbclk_freq = SYSCLK_FREQ / (1U << pbdiv);
-	uint32_t pb_cyc_per_tick = pbclk_freq / CONFIG_SYS_CLOCK_TICKS_PER_SEC;
+	uint32_t pbclk_freq = 0;
+	uint32_t pb_cyc_per_tick;
+
+	(void)clock_control_get_rate(
+		DEVICE_DT_GET(DT_NODELABEL(pic32mx_clock)),
+		(clock_control_subsys_t)PIC32MX_CLK_PBCLK, &pbclk_freq);
+	pb_cyc_per_tick = pbclk_freq / CONFIG_SYS_CLOCK_TICKS_PER_SEC;
 	/* Timer1 TCKPS<1:0> shifts (DS60001156K REGISTER 14-2):
 	 * 00 = 1:1, 01 = 1:8, 10 = 1:64, 11 = 1:256.
 	 */

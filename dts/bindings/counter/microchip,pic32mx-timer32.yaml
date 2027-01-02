@@ -21,6 +21,9 @@ properties:
   interrupts:
     required: true
 
+  clocks:
+    required: true
+
   prescaler:
     type: int
     default: 0
