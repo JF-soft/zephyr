@@ -1,0 +1,10 @@
+# Copyright (c) 2027 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+config PWM_MCHP_PIC32MX_OC
+	bool "PIC32MX Output Compare PWM driver"
+	default y
+	depends on DT_HAS_MICROCHIP_PIC32MX_OC_PWM_ENABLED
+	help
+	  Enable 16-bit PWM on PIC32MX Output Compare modules (OC1..OC5),
+	  using Timer2 or Timer3 as the time base.

@@ -13,3 +13,7 @@ properties:
 
   interrupts:
     required: true
+
+  "#microchip,oc-module-cells":
+    type: int
+    const: 0

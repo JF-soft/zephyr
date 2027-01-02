@@ -1,0 +1,36 @@
+# Copyright (c) 2027 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  PIC32MX Output Compare PWM controller (DS60001156K §17, DS61111E §16).
+  Period comes from the Timer2 or Timer3 PR register; each Output Compare
+  channel generates one PWM output (OC1..OC5 = RD0..RD4 on MX795).
+  Enabling this controller is mutually exclusive with the corresponding
+  timer counter / 32-bit pair nodes (checked with BUILD_ASSERT).
+
+compatible: "microchip,pic32mx-oc-pwm"
+
+include: [pwm-controller.yaml, base.yaml]
+
+properties:
+  microchip,timer:
+    type: phandle
+    required: true
+    description: Timer2 or Timer3 providing the 16-bit PWM time base.
+
+  microchip,oc-modules:
+    type: phandle-array
+    required: true
+    description: Output Compare channels assigned to this controller.
+
+  clocks:
+    required: true
+
+  "#pwm-cells":
+    type: int
+    const: 3
+
+pwm-cells:
+  - channel
+  - period
+  - flags

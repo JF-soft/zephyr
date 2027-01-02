@@ -1,0 +1,35 @@
+/*
+ * Copyright (c) 2027 Jonatan R. Fischer
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Fade LED1/LED2/LED3 (RD0/RD1/RD2) using Output Compare OC1/OC2/OC3
+ * on Timer2. Enabling pwm_t2 is exclusive with the timer2/timer23 counter
+ * nodes (BUILD_ASSERT in the PWM driver).
+ */
+
+#include <zephyr/dt-bindings/pwm/pwm.h>
+
+&pwm_t2 {
+	status = "okay";
+};
+
+/ {
+	aliases {
+		pwm-led0 = &pwm_led0;
+		pwm-led1 = &pwm_led1;
+		pwm-led2 = &pwm_led2;
+	};
+
+	pwm_leds {
+		compatible = "pwm-leds";
+		pwm_led0: pwm_led_0 {
+			pwms = <&pwm_t2 0 PWM_MSEC(10) PWM_POLARITY_NORMAL>;
+		};
+		pwm_led1: pwm_led_1 {
+			pwms = <&pwm_t2 1 PWM_MSEC(10) PWM_POLARITY_NORMAL>;
+		};
+		pwm_led2: pwm_led_2 {
+			pwms = <&pwm_t2 2 PWM_MSEC(10) PWM_POLARITY_NORMAL>;
+		};
+	};
+};

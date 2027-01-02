@@ -5,6 +5,7 @@
 
 #include <skeleton.dtsi>
 #include <zephyr/dt-bindings/clock/mchp_pic32mx_clock.h>
+#include <zephyr/dt-bindings/pwm/pwm.h>
 
 / {
 	chosen {
@@ -344,6 +345,28 @@
 			status = "disabled";
 		};
 
+		/* Output Compare PWM controllers. Each uses Timer2 (OCTSEL=0)
+		 * or Timer3 (OCTSEL=1) as 16-bit time base. Exclusive with
+		 * the corresponding counter / 32-bit pair nodes.
+		 */
+		pwm_t2: pwm-t2 {
+			compatible = "microchip,pic32mx-oc-pwm";
+			microchip,timer = <&timer2>;
+			microchip,oc-modules = <&oc1 &oc2 &oc3 &oc4 &oc5>;
+			clocks = <&pic32mx_clock PIC32MX_CLK_PBCLK>;
+			#pwm-cells = <3>;
+			status = "disabled";
+		};
+
+		pwm_t3: pwm-t3 {
+			compatible = "microchip,pic32mx-oc-pwm";
+			microchip,timer = <&timer3>;
+			microchip,oc-modules = <&oc1 &oc2 &oc3 &oc4 &oc5>;
+			clocks = <&pic32mx_clock PIC32MX_CLK_PBCLK>;
+			#pwm-cells = <3>;
+			status = "disabled";
+		};
+
 		adc1: adc@bf809000 {
 			compatible = "microchip,pic32mx-adc";
 			reg = <0xbf809000 0x100>;
@@ -357,6 +380,7 @@
 			reg = <0xbf803000 0x30>;
 			interrupt-parent = <&eic>;
 			interrupts = <6 2>;
+			#microchip,oc-module-cells = <0>;
 			status = "disabled";
 		};
 
@@ -365,6 +389,7 @@
 			reg = <0xbf803200 0x30>;
 			interrupt-parent = <&eic>;
 			interrupts = <10 2>;
+			#microchip,oc-module-cells = <0>;
 			status = "disabled";
 		};
 
@@ -373,6 +398,7 @@
 			reg = <0xbf803400 0x30>;
 			interrupt-parent = <&eic>;
 			interrupts = <14 2>;
+			#microchip,oc-module-cells = <0>;
 			status = "disabled";
 		};
 
@@ -381,6 +407,7 @@
 			reg = <0xbf803600 0x30>;
 			interrupt-parent = <&eic>;
 			interrupts = <18 2>;
+			#microchip,oc-module-cells = <0>;
 			status = "disabled";
 		};
 
@@ -389,6 +416,7 @@
 			reg = <0xbf803800 0x30>;
 			interrupt-parent = <&eic>;
 			interrupts = <22 2>;
+			#microchip,oc-module-cells = <0>;
 			status = "disabled";
 		};
 
