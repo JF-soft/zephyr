@@ -1,0 +1,10 @@
+# Copyright (c) 2027 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+config CLOCK_CONTROL_MCHP_PIC32MX
+	bool "PIC32MX clock control driver"
+	default y
+	depends on DT_HAS_MICROCHIP_PIC32MX_CLOCK_ENABLED
+	help
+	  Enable the clock control driver for PIC32MX OSCCON. Provides SYSCLK,
+	  PBCLK (derived at runtime from OSCCON.PBDIV) and USBCLK rates.

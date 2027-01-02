@@ -4,6 +4,7 @@
 config SOC_FAMILY_MICROCHIP_PIC32MX
 	bool
 	select MIPS_EIC
+	select CLOCK_CONTROL
 
 config SOC_SERIES_PIC32MX7
 	bool

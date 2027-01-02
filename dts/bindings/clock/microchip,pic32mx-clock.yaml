@@ -1,0 +1,22 @@
+# Copyright (c) 2027 Jonatan R. Fischer
+# SPDX-License-Identifier: Apache-2.0
+
+description: |
+  PIC32MX clock controller (OSCCON). Exposes SYSCLK, PBCLK
+  (SYSCLK / (1 << OSCCON.PBDIV)) and the 48 MHz USB PLL clock.
+  Clock IDs are defined in dt-bindings/clock/mchp_pic32mx_clock.h.
+
+compatible: "microchip,pic32mx-clock"
+
+include: [base.yaml]
+
+properties:
+  reg:
+    required: true
+
+  "#clock-cells":
+    type: int
+    const: 1
+
+clock-cells:
+  - clock
