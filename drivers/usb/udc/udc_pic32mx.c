@@ -49,6 +49,25 @@ LOG_MODULE_REGISTER(udc_pic32mx, CONFIG_UDC_DRIVER_LOG_LEVEL);
 #define EVT_SETUP              BIT(0)
 #define EVT_XFER_FINISHED      BIT(1)
 
+#ifdef CONFIG_UDC_MCHP_PIC32MX_DEBUG_LEDS
+#define PIC32MX_DBG_LED1       BIT(0) /* RD0 */
+#define PIC32MX_DBG_LED2       BIT(1) /* RD1 */
+#define PIC32MX_DBG_LED3       BIT(2) /* RD2 */
+static void pic32mx_dbg_leds_init(void)
+{
+	PIC32MX_REG(PIC32MX_TRISDCLR) =
+		PIC32MX_DBG_LED1 | PIC32MX_DBG_LED2 | PIC32MX_DBG_LED3;
+	PIC32MX_REG(PIC32MX_LATDCLR) =
+		PIC32MX_DBG_LED1 | PIC32MX_DBG_LED2 | PIC32MX_DBG_LED3;
+}
+#define PIC32MX_DBG_LED_SET(mask) PIC32MX_REG(PIC32MX_LATDSET) = (mask)
+#define PIC32MX_DBG_LED_TOGGLE(mask) PIC32MX_REG(PIC32MX_LATDINV) = (mask)
+#else
+#define pic32mx_dbg_leds_init() do { } while (0)
+#define PIC32MX_DBG_LED_SET(mask) do { } while (0)
+#define PIC32MX_DBG_LED_TOGGLE(mask) do { } while (0)
+#endif
+
 struct pic32mx_bd {
 	uint32_t stat_cnt;
 	uint32_t addr;
@@ -233,6 +252,7 @@ static void pic32mx_isr(const void *arg)
 
 	if (ir & U1_URSTIF) {
 		clear |= U1_URSTIF;
+		PIC32MX_DBG_LED_TOGGLE(PIC32MX_DBG_LED3);
 		for (uint8_t i = 0U; i < PIC32MX_EP_COUNT; i++) {
 			PIC32MX_REG(pic32mx_ep_reg(i)) = 0U;
 		}
@@ -281,6 +301,7 @@ static void pic32mx_isr(const void *arg)
 			}
 
 			if (pid == PIC32MX_PID_SETUP) {
+				PIC32MX_DBG_LED_TOGGLE(PIC32MX_DBG_LED3);
 				priv->setup_valid =
 					(len == sizeof(priv->setup));
 				if (priv->setup_valid) {
@@ -436,6 +457,8 @@ static int pic32mx_init(const struct device *dev)
 		return -EIO;
 	}
 
+	pic32mx_dbg_leds_init();
+	PIC32MX_DBG_LED_SET(PIC32MX_DBG_LED1);
 	LOG_INF("PIC32MX USB FS UDC initialized (BDT phys 0x%08x)", bdt_phys);
 	return 0;
 }
@@ -445,6 +468,7 @@ static int pic32mx_enable(const struct device *dev)
 	ARG_UNUSED(dev);
 	/* U1PWRC.USBPWR (DS60001156K Register 11-5). */
 	PIC32MX_REG(PIC32MX_U1PWRC) |= BIT(0);
+	PIC32MX_DBG_LED_SET(PIC32MX_DBG_LED2);
 	return 0;
 }
 

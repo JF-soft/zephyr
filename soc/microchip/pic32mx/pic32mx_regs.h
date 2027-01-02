@@ -46,6 +46,12 @@
 #define PIC32MX_LATB          0xBF886060U
 #define PIC32MX_LATBCLR       0xBF886064U
 #define PIC32MX_LATBSET       0xBF886068U
+
+/* PORTD latch/direction (LED1..LED3 = RD0..RD2 on DM320004). */
+#define PIC32MX_TRISDCLR      0xBF8860C4U
+#define PIC32MX_LATDCLR       0xBF8860E4U
+#define PIC32MX_LATDSET       0xBF8860E8U
+#define PIC32MX_LATDINV       0xBF8860ECU
 #define CNCON_ON              BIT(15)
 #define CNIF                  BIT(0)  /* IFS1<0> / IEC1<0>, EIC vector 26 */
 

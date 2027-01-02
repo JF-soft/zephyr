@@ -26,4 +26,12 @@ config UDC_MCHP_PIC32MX_THREAD_PRIORITY
 	help
 	  Priority of the deferred event-processing thread.
 
+config UDC_MCHP_PIC32MX_DEBUG_LEDS
+	bool "Drive LED1..LED3 to trace UDC init/reset/SETUP progress"
+	default n
+	help
+	  Diagnostic-only option: LED1 (RD0) on after pic32mx_init(), LED2
+	  (RD1) on after pic32mx_enable(), LED3 (RD2) toggles on each USB
+	  reset and SETUP token. Useful when the Zephyr stack has no console.
+
 endif # UDC_MCHP_PIC32MX_FS
